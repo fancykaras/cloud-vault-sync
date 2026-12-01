@@ -1,4 +1,12 @@
 // Minimal Obsidian runtime mock for Node-based E2E VaultSyncEngine tests
+// Also polyfills `window.crypto` and `window.setTimeout` for browser-targeted code running in Node.
+if (typeof (globalThis as unknown as { window?: unknown }).window === "undefined") {
+  (globalThis as unknown as { window: unknown }).window = {
+    crypto: globalThis.crypto,
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  };
+}
 
 export const Platform = {
   isDesktopApp: true,

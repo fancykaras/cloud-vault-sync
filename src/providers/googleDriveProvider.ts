@@ -15,6 +15,58 @@ const FOLDER_MIME = "application/vnd.google-apps.folder";
 const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024; // 5 MB
 const RESUMABLE_CHUNK_BYTES = 4 * 1024 * 1024; // 4 MB (multiple of 256 KB required by Google)
 
+interface NodeIncomingMessage {
+  url?: string;
+}
+
+interface NodeServerResponse {
+  writeHead(statusCode: number, headers: Record<string, string>): void;
+  end(body: string): void;
+}
+
+interface NodeAddressInfo {
+  port: number;
+}
+
+interface NodeHttpServer {
+  address(): NodeAddressInfo | string | null;
+  listen(port: number, hostname: string, callback: () => void): void;
+  close(): void;
+  on(event: string, listener: () => void): void;
+}
+
+interface NodeHttpModule {
+  createServer(
+    handler: (req: NodeIncomingMessage, res: NodeServerResponse) => void
+  ): NodeHttpServer;
+}
+
+interface GoogleTokenResponse {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number | string;
+  error?: string;
+}
+
+interface GoogleDeviceCodeResponse {
+  device_code: string;
+  user_code: string;
+  verification_url?: string;
+  expires_in?: number | string;
+  interval?: number | string;
+}
+
+interface GoogleAboutResponse {
+  user?: {
+    emailAddress?: string;
+    displayName?: string;
+  };
+  storageQuota?: {
+    usage?: string;
+    limit?: string;
+  };
+}
+
 interface GDriveFileItem {
   id: string;
   name: string;
@@ -24,6 +76,15 @@ interface GDriveFileItem {
   md5Checksum?: string;
   modifiedTime?: string;
   trashed?: boolean;
+}
+
+interface GoogleFileListResponse {
+  nextPageToken?: string;
+  files?: GDriveFileItem[];
+}
+
+interface GoogleFileCreateResponse {
+  id: string;
 }
 
 export class GoogleDriveProvider implements CloudStorageProvider {
@@ -64,77 +125,89 @@ export class GoogleDriveProvider implements CloudStorageProvider {
   // ===========================================================================
   async authorizeDesktopLoopback(timeoutMs = 180_000): Promise<void> {
     if (!Platform.isDesktopApp) {
-      throw new Error("本地回环监听仅支持桌面端，手机端请使用「设备验证码授权」或「手动粘贴授权码/配对码」。");
+      throw new Error(
+        "本地回环监听仅支持桌面端，手机端请使用「设备验证码授权」或「手动粘贴授权码/配对码」。"
+      );
     }
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
       throw new Error("请先填写 Google Cloud OAuth Client ID。");
     }
 
-    const req = (window as unknown as { require?: (mod: string) => unknown }).require;
+    const req = (
+      window as unknown as { require?: (mod: string) => unknown }
+    ).require;
     if (!req) {
-      throw new Error("当前运行环境不支持本地 HTTP 监听，请改用手动粘贴模式或设备码模式。");
+      throw new Error(
+        "当前运行环境不支持本地 HTTP 监听，请改用手动粘贴模式或设备码模式。"
+      );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const http = req("http") as any;
+    const http = req("http") as NodeHttpModule;
     const { verifier, challenge } = await generatePkcePair();
 
     return new Promise<void>((resolve, reject) => {
       let settled = false;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const server = http.createServer(async (incoming: any, res: any) => {
-        try {
-          const reqUrl = new URL(incoming.url || "/", "http://127.0.0.1");
-          const errParam = reqUrl.searchParams.get("error");
-          const code = reqUrl.searchParams.get("code");
+      const server = http.createServer((incoming, res) => {
+        void (async () => {
+          try {
+            const reqUrl = new URL(incoming.url || "/", "http://127.0.0.1");
+            const errParam = reqUrl.searchParams.get("error");
+            const code = reqUrl.searchParams.get("code");
 
-          if (errParam) {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(`<h2>❌ Google 授权被取消或失败: ${errParam}</h2><p>您可以关闭此页面返回 Obsidian。</p>`);
+            if (errParam) {
+              res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
+              res.end(
+                `<h2>❌ Google 授权被取消或失败: ${errParam}</h2><p>您可以关闭此页面返回 Obsidian。</p>`
+              );
+              if (!settled) {
+                settled = true;
+                server.close();
+                reject(new Error(`Google OAuth 错误: ${errParam}`));
+              }
+              return;
+            }
+
+            if (!code) {
+              res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+              res.end("Waiting for Google OAuth callback...");
+              return;
+            }
+
+            const addr = server.address();
+            const port =
+              addr && typeof addr === "object" ? addr.port : 0;
+            const redirectUri = `http://127.0.0.1:${port}`;
+            await this.exchangeCodeForToken(code, verifier, redirectUri);
+
+            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(
+              `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;">` +
+                `<h2>✅ Google Drive 授权成功！</h2>` +
+                `<p>请关闭此浏览器标签页并返回 Obsidian。</p>` +
+                `</body></html>`
+            );
+
             if (!settled) {
               settled = true;
               server.close();
-              reject(new Error(`Google OAuth 错误: ${errParam}`));
+              resolve();
             }
-            return;
+          } catch (err) {
+            const errorObj =
+              err instanceof Error ? err : new Error(String(err));
+            res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(`<h2>❌ Token 换取失败</h2><pre>${errorObj.message}</pre>`);
+            if (!settled) {
+              settled = true;
+              server.close();
+              reject(errorObj);
+            }
           }
-
-          if (!code) {
-            res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-            res.end("Waiting for Google OAuth callback...");
-            return;
-          }
-
-          const addr = server.address();
-          const redirectUri = `http://127.0.0.1:${addr.port}`;
-          await this.exchangeCodeForToken(code, verifier, redirectUri);
-
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(
-            `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;">` +
-              `<h2>✅ Google Drive 授权成功！</h2>` +
-              `<p>请关闭此浏览器标签页并返回 Obsidian。</p>` +
-              `</body></html>`
-          );
-
-          if (!settled) {
-            settled = true;
-            server.close();
-            resolve();
-          }
-        } catch (err) {
-          res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(`<h2>❌ Token 换取失败</h2><pre>${String(err)}</pre>`);
-          if (!settled) {
-            settled = true;
-            server.close();
-            reject(err);
-          }
-        }
+        })();
       });
 
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         if (!settled) {
           settled = true;
           server.close();
@@ -144,12 +217,13 @@ export class GoogleDriveProvider implements CloudStorageProvider {
 
       server.listen(0, "127.0.0.1", () => {
         const addr = server.address();
-        const redirectUri = `http://127.0.0.1:${addr.port}`;
+        const port = addr && typeof addr === "object" ? addr.port : 0;
+        const redirectUri = `http://127.0.0.1:${port}`;
         const authUrl = this.buildAuthUrl(challenge, redirectUri);
         window.open(authUrl, "_blank");
       });
 
-      server.on("close", () => clearTimeout(timer));
+      server.on("close", () => window.clearTimeout(timer));
     });
   }
 
@@ -239,7 +313,10 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       throw new Error(`Google Token 交换失败 (${resp.status}): ${resp.text}`);
     }
 
-    const data = resp.json;
+    const data = resp.json as GoogleTokenResponse;
+    if (!data.access_token) {
+      throw new Error(`Google 未返回 access_token: ${resp.text}`);
+    }
     const updated: GoogleDriveAuthConfig = {
       ...cfg,
       accessToken: data.access_token,
@@ -252,12 +329,13 @@ export class GoogleDriveProvider implements CloudStorageProvider {
 
   // ===========================================================================
   // OAuth 2.0 Method 3: TV & Limited-Input Device Code Flow (Mobile-Friendly!)
-  // Works with "TVs and Limited-Input devices" Client ID + drive.file scope
   // ===========================================================================
   async startDeviceCodeFlow(): Promise<DeviceCodeSession> {
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
-      throw new Error("请先填写 Google OAuth Client ID（客户端类型需选 TVs and Limited-Input devices）。");
+      throw new Error(
+        "请先填写 Google OAuth Client ID（客户端类型需选 TVs and Limited-Input devices）。"
+      );
     }
 
     const body = new URLSearchParams({
@@ -280,7 +358,7 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       );
     }
 
-    const data = resp.json;
+    const data = resp.json as GoogleDeviceCodeResponse;
     return {
       deviceCode: data.device_code,
       userCode: data.user_code,
@@ -311,7 +389,7 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    const data = resp.json;
+    const data = resp.json as GoogleTokenResponse | undefined;
     if (resp.status === 200 && data?.access_token) {
       const updated: GoogleDriveAuthConfig = {
         ...cfg,
@@ -346,7 +424,9 @@ export class GoogleDriveProvider implements CloudStorageProvider {
         return cfg.accessToken;
       }
       if (!cfg.refreshToken) {
-        throw new Error("Google Drive 尚未授权或授权已失效，请在设置中重新登录。");
+        throw new Error(
+          "Google Drive 尚未授权或授权已失效，请在设置中重新登录。"
+        );
       }
 
       const body = new URLSearchParams({
@@ -367,10 +447,15 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       });
 
       if (resp.status >= 400) {
-        throw new Error(`刷新 Google Access Token 失败 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `刷新 Google Access Token 失败 (${resp.status}): ${resp.text}`
+        );
       }
 
-      const data = resp.json;
+      const data = resp.json as GoogleTokenResponse;
+      if (!data.access_token) {
+        throw new Error(`刷新 Google Token 未返回 access_token: ${resp.text}`);
+      }
       const updated: GoogleDriveAuthConfig = {
         ...cfg,
         accessToken: data.access_token,
@@ -396,10 +481,12 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     });
 
     if (resp.status >= 400) {
-      throw new Error(`查询 Google Drive 账户信息失败 (${resp.status}): ${resp.text}`);
+      throw new Error(
+        `查询 Google Drive 账户信息失败 (${resp.status}): ${resp.text}`
+      );
     }
 
-    const data = resp.json;
+    const data = resp.json as GoogleAboutResponse | undefined;
     const email = data?.user?.emailAddress || data?.user?.displayName || "";
     const cfg = this.getConfig();
     if (email && email !== cfg.userEmail) {
@@ -407,8 +494,12 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     }
     return {
       email,
-      usage: data?.storageQuota?.usage ? Number(data.storageQuota.usage) : undefined,
-      limit: data?.storageQuota?.limit ? Number(data.storageQuota.limit) : undefined,
+      usage: data?.storageQuota?.usage
+        ? Number(data.storageQuota.usage)
+        : undefined,
+      limit: data?.storageQuota?.limit
+        ? Number(data.storageQuota.limit)
+        : undefined,
     };
   }
 
@@ -450,7 +541,6 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       const folderName = (cfg.rootFolderName || "ObsidianVaultSync").trim();
       const token = await this.ensureValidToken();
 
-      // 1. Verify stored rootFolderId if present
       if (cfg.rootFolderId) {
         const checkResp = await requestUrl({
           url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
@@ -460,13 +550,13 @@ export class GoogleDriveProvider implements CloudStorageProvider {
           headers: { Authorization: `Bearer ${token}` },
           throw: false,
         });
-        if (checkResp.status === 200 && !checkResp.json?.trashed) {
+        const checked = checkResp.json as GDriveFileItem | undefined;
+        if (checkResp.status === 200 && !checked?.trashed) {
           this.folderCache.set("", cfg.rootFolderId);
           return cfg.rootFolderId;
         }
       }
 
-      // 2. Search by name in Drive root
       const q = `name = '${this.escapeQueryValue(
         folderName
       )}' and mimeType = '${FOLDER_MIME}' and 'root' in parents and trashed = false`;
@@ -479,14 +569,18 @@ export class GoogleDriveProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      if (searchResp.status === 200 && searchResp.json?.files?.length > 0) {
-        const foundId = searchResp.json.files[0].id as string;
+      const searchData = searchResp.json as GoogleFileListResponse | undefined;
+      if (
+        searchResp.status === 200 &&
+        searchData?.files &&
+        searchData.files.length > 0
+      ) {
+        const foundId = searchData.files[0].id;
         await this.onSaveConfig({ ...cfg, rootFolderId: foundId });
         this.folderCache.set("", foundId);
         return foundId;
       }
 
-      // 3. Create new root folder
       const createResp = await requestUrl({
         url: "https://www.googleapis.com/drive/v3/files?fields=id",
         method: "POST",
@@ -508,10 +602,10 @@ export class GoogleDriveProvider implements CloudStorageProvider {
         );
       }
 
-      const newId = createResp.json.id as string;
-      await this.onSaveConfig({ ...cfg, rootFolderId: newId });
-      this.folderCache.set("", newId);
-      return newId;
+      const created = createResp.json as GoogleFileCreateResponse;
+      await this.onSaveConfig({ ...cfg, rootFolderId: created.id });
+      this.folderCache.set("", created.id);
+      return created.id;
     });
   }
 
@@ -521,7 +615,7 @@ export class GoogleDriveProvider implements CloudStorageProvider {
   }> {
     const norm = normalizeVaultPath(vaultRelativePath);
     const parts = norm.split("/");
-    const fileName = parts.pop()!;
+    const fileName = parts.pop() ?? norm;
     const folderRelPath = parts.join("/");
 
     if (!folderRelPath) {
@@ -561,8 +655,13 @@ export class GoogleDriveProvider implements CloudStorageProvider {
           throw: false,
         });
 
-        if (searchResp.status === 200 && searchResp.json?.files?.length > 0) {
-          currentParentId = searchResp.json.files[0].id as string;
+        const searchData = searchResp.json as GoogleFileListResponse | undefined;
+        if (
+          searchResp.status === 200 &&
+          searchData?.files &&
+          searchData.files.length > 0
+        ) {
+          currentParentId = searchData.files[0].id;
           this.folderCache.set(builtPath, currentParentId);
           continue;
         }
@@ -588,7 +687,8 @@ export class GoogleDriveProvider implements CloudStorageProvider {
           );
         }
 
-        currentParentId = createResp.json.id as string;
+        const created = createResp.json as GoogleFileCreateResponse;
+        currentParentId = created.id;
         this.folderCache.set(builtPath, currentParentId);
       }
 
@@ -601,7 +701,6 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     const token = await this.ensureValidToken();
 
     const result = new Map<string, RemoteFileEntry>();
-    // BFS by folder batches (up to 20 folder IDs per Drive API query for high speed)
     const folderIdToPath = new Map<string, string>([[rootId, ""]]);
     let frontier: string[] = [rootId];
 
@@ -631,17 +730,22 @@ export class GoogleDriveProvider implements CloudStorageProvider {
               throw: false,
             });
             if (r.status >= 400) {
-              throw new Error(`Google Drive 列表请求失败 (${r.status}): ${r.text}`);
+              throw new Error(
+                `Google Drive 列表请求失败 (${r.status}): ${r.text}`
+              );
             }
             return r;
           });
 
-          const files: GDriveFileItem[] = resp.json?.files || [];
+          const listData = resp.json as GoogleFileListResponse | undefined;
+          const files: GDriveFileItem[] = listData?.files || [];
           for (const item of files) {
             const parentId = item.parents?.[0];
             if (!parentId || !folderIdToPath.has(parentId)) continue;
-            const parentRel = folderIdToPath.get(parentId)!;
-            const itemRelPath = parentRel ? `${parentRel}/${item.name}` : item.name;
+            const parentRel = folderIdToPath.get(parentId) ?? "";
+            const itemRelPath = parentRel
+              ? `${parentRel}/${item.name}`
+              : item.name;
 
             if (item.mimeType === FOLDER_MIME) {
               folderIdToPath.set(item.id, itemRelPath);
@@ -652,7 +756,6 @@ export class GoogleDriveProvider implements CloudStorageProvider {
                 ? Date.parse(item.modifiedTime)
                 : Date.now();
               const existing = result.get(itemRelPath);
-              // Keep newest if duplicate exists in Google Drive
               if (!existing || mtime >= existing.mtime) {
                 result.set(itemRelPath, {
                   path: itemRelPath,
@@ -665,7 +768,7 @@ export class GoogleDriveProvider implements CloudStorageProvider {
             }
           }
 
-          pageToken = resp.json?.nextPageToken || "";
+          pageToken = listData?.nextPageToken || "";
         } while (pageToken);
       }
 
@@ -682,20 +785,21 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     remotePath: string,
     remoteId?: string
   ): Promise<ArrayBuffer> {
-    let fileId = remoteId;
-    if (!fileId) {
+    let resolvedId = remoteId;
+    if (!resolvedId) {
       const found = await this.findFileIdByPath(remotePath);
       if (!found) {
         throw new Error(`Google Drive 中找不到文件: ${remotePath}`);
       }
-      fileId = found;
+      resolvedId = found;
     }
+    const targetFileId = resolvedId;
 
     return withRetry(`下载 ${remotePath}`, async () => {
       const token = await this.ensureValidToken();
       const resp = await requestUrl({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-          fileId!
+          targetFileId
         )}?alt=media`,
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
@@ -703,7 +807,9 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       });
 
       if (resp.status >= 400) {
-        throw new Error(`下载 Google Drive 文件失败 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `下载 Google Drive 文件失败 (${resp.status}): ${resp.text}`
+        );
       }
       return resp.arrayBuffer;
     });
@@ -724,7 +830,14 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     }
 
     if (data.byteLength > RESUMABLE_THRESHOLD_BYTES) {
-      return this.uploadResumable(normPath, fileName, parentId, data, mtime, targetId);
+      return this.uploadResumable(
+        normPath,
+        fileName,
+        parentId,
+        data,
+        mtime,
+        targetId
+      );
     }
 
     return withRetry(`上传 ${normPath}`, async () => {
@@ -771,7 +884,6 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       });
 
       if (resp.status === 404 && targetId) {
-        // Target file was removed remotely; recreate cleanly
         targetId = undefined;
         throw new Error("Target file 404, retrying as new file");
       }
@@ -836,7 +948,9 @@ export class GoogleDriveProvider implements CloudStorageProvider {
     const sessionUri =
       initResp.headers["location"] || initResp.headers["Location"];
     if (!sessionUri) {
-      throw new Error("Google Drive 未返回断点上传会话地址 (Location Header)。");
+      throw new Error(
+        "Google Drive 未返回断点上传会话地址 (Location Header)。"
+      );
     }
 
     const fullBytes = new Uint8Array(data);
@@ -880,17 +994,18 @@ export class GoogleDriveProvider implements CloudStorageProvider {
   }
 
   async deleteFile(remotePath: string, remoteId?: string): Promise<void> {
-    let fileId = remoteId;
-    if (!fileId) {
-      fileId = await this.findFileIdByPath(remotePath);
+    let resolvedId = remoteId;
+    if (!resolvedId) {
+      resolvedId = await this.findFileIdByPath(remotePath);
     }
-    if (!fileId) return;
+    if (!resolvedId) return;
+    const targetFileId = resolvedId;
 
     await withRetry(`删除 ${remotePath}`, async () => {
       const token = await this.ensureValidToken();
       const resp = await requestUrl({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-          fileId!
+          targetFileId
         )}`,
         method: "PATCH",
         headers: {
@@ -901,7 +1016,9 @@ export class GoogleDriveProvider implements CloudStorageProvider {
         throw: false,
       });
       if (resp.status >= 400 && resp.status !== 404) {
-        throw new Error(`删除 Google Drive 文件失败 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `删除 Google Drive 文件失败 (${resp.status}): ${resp.text}`
+        );
       }
     });
   }
@@ -922,8 +1039,9 @@ export class GoogleDriveProvider implements CloudStorageProvider {
       headers: { Authorization: `Bearer ${token}` },
       throw: false,
     });
-    if (resp.status === 200 && resp.json?.files?.length > 0) {
-      return resp.json.files[0].id as string;
+    const listData = resp.json as GoogleFileListResponse | undefined;
+    if (resp.status === 200 && listData?.files && listData.files.length > 0) {
+      return listData.files[0].id;
     }
     return undefined;
   }
@@ -933,7 +1051,7 @@ export class GoogleDriveProvider implements CloudStorageProvider {
   ): Promise<string | undefined> {
     const norm = normalizeVaultPath(vaultRelativePath);
     const parts = norm.split("/");
-    const fileName = parts.pop()!;
+    const fileName = parts.pop() ?? norm;
     let currentParentId = await this.ensureRootFolderId();
     const token = await this.ensureValidToken();
 
@@ -949,10 +1067,11 @@ export class GoogleDriveProvider implements CloudStorageProvider {
         headers: { Authorization: `Bearer ${token}` },
         throw: false,
       });
-      if (r.status !== 200 || !r.json?.files?.length) {
+      const listData = r.json as GoogleFileListResponse | undefined;
+      if (r.status !== 200 || !listData?.files || listData.files.length === 0) {
         return undefined;
       }
-      currentParentId = r.json.files[0].id as string;
+      currentParentId = listData.files[0].id;
     }
 
     return this.findChildFileId(currentParentId, fileName);

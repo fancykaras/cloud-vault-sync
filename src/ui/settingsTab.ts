@@ -25,14 +25,18 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
+    const configDirLabel = this.app.vault.configDir;
+
     // =========================================================================
     // Header & Quick Toolbar
     // =========================================================================
+    new Setting(containerEl).setName("Cloud Vault Sync").setHeading();
+
     const hero = containerEl.createDiv({ cls: "cvs-card" });
     const heroHeader = hero.createDiv({ cls: "cvs-card-header" });
-    heroHeader.createEl("h2", {
-      text: "☁️ Cloud Vault Sync (Google Drive & 百度网盘)",
-      attr: { style: "margin:0;" },
+    heroHeader.createDiv({
+      text: "Google Drive & 百度网盘跨平台双向同步",
+      cls: "cvs-card-title",
     });
 
     const activeProv = this.plugin.getActiveProvider();
@@ -46,7 +50,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     });
 
     hero.createDiv({
-      text: "支持桌面端 (Windows/macOS/Linux) 与手机端 (iOS/Android) 双向增量同步、三路智能合并、端到端 AES-256-GCM 加密、.obsidian 配置同步与历史版本恢复。",
+      text: `支持桌面端 (Windows/macOS/Linux) 与手机端 (iOS/Android) 双向增量同步、三路智能合并、端到端 AES-256-GCM 加密、${configDirLabel} 配置同步与历史版本恢复。`,
       cls: "cvs-card-sub",
     });
 
@@ -81,7 +85,9 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     // =========================================================================
     // Section 1: Cloud Storage Provider Selection & OAuth Setup
     // =========================================================================
-    containerEl.createEl("h3", { text: "1. 云存储服务商与账号授权" });
+    new Setting(containerEl)
+      .setName("1. 云存储服务商与账号授权")
+      .setHeading();
 
     const tabs = containerEl.createDiv({ cls: "cvs-provider-tabs" });
     const gdBtn = tabs.createEl("button", {
@@ -117,7 +123,9 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     // =========================================================================
     // Section 2: Sync Behavior, Auto-Sync & Conflict Resolution
     // =========================================================================
-    containerEl.createEl("h3", { text: "2. 同步模式、自动同步与冲突处理" });
+    new Setting(containerEl)
+      .setName("2. 同步模式、自动同步与冲突处理")
+      .setHeading();
     const syncCard = containerEl.createDiv({ cls: "cvs-card" });
 
     new Setting(syncCard)
@@ -140,7 +148,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       .setDesc("标准多端协作请保持「双向增量同步」。")
       .addDropdown((d) =>
         d
-          .addOption("bidirectional", "双向增量同步（同 Obsidian Sync，推荐）")
+          .addOption("bidirectional", "双向增量同步（推荐）")
           .addOption("push-only", "仅单向上传（本机 → 云端）")
           .addOption("pull-only", "仅单向拉取（云端 → 本机）")
           .setValue(this.plugin.settings.syncDirection)
@@ -170,7 +178,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       );
 
     new Setting(syncCard)
-      .setName("启动 Obsidian 时自动同步")
+      .setName("启动时自动同步")
       .setDesc("打开软件或手机 App 就绪后自动拉取最新云端变更。")
       .addToggle((tg) =>
         tg
@@ -221,7 +229,6 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         s
           .setLimits(5, 60, 5)
           .setValue(this.plugin.settings.autoSync.debounceSeconds)
-          .setDynamicTooltip()
           .onChange(async (v) => {
             this.plugin.settings.autoSync.debounceSeconds = v;
             await this.plugin.saveSettings();
@@ -231,7 +238,9 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     // =========================================================================
     // Section 3: End-to-End Encryption (E2EE)
     // =========================================================================
-    containerEl.createEl("h3", { text: "3. 端到端加密 (E2EE - AES-256-GCM)" });
+    new Setting(containerEl)
+      .setName("3. 端到端加密 (E2EE - AES-256-GCM)")
+      .setHeading();
     const e2eeCard = containerEl.createDiv({ cls: "cvs-card" });
 
     new Setting(e2eeCard)
@@ -264,11 +273,11 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       });
 
     // =========================================================================
-    // Section 4: Selective Sync & `.obsidian` Config Sync
+    // Section 4: Selective Sync & Vault Configuration Sync
     // =========================================================================
-    containerEl.createEl("h3", {
-      text: "4. 选择性同步与仓库配置 (.obsidian) 同步",
-    });
+    new Setting(containerEl)
+      .setName(`4. 选择性同步与仓库配置 (${configDirLabel}) 同步`)
+      .setHeading();
     const selCard = containerEl.createDiv({ cls: "cvs-card" });
 
     new Setting(selCard)
@@ -354,7 +363,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     );
 
     new Setting(selCard)
-      .setName("⚙️ 同步 .obsidian 仓库配置（主题、快捷键、插件）")
+      .setName(`⚙️ 同步 ${configDirLabel} 仓库配置（主题、快捷键、插件）`)
       .setDesc(
         "已自动排除本插件本地授权凭证与各设备独立的窗口布局 (workspace.json / workspace-mobile.json)，确保电脑端和手机端互不干扰。"
       )
@@ -417,12 +426,16 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     // =========================================================================
     // Section 5: Version History & Deleted File Trash
     // =========================================================================
-    containerEl.createEl("h3", { text: "5. 云端版本历史与误删恢复" });
+    new Setting(containerEl)
+      .setName("5. 云端版本历史与误删恢复")
+      .setHeading();
     const histCard = containerEl.createDiv({ cls: "cvs-card" });
 
     new Setting(histCard)
       .setName("保留文件修改历史快照")
-      .setDesc("覆盖更新文件前自动在云端 .cloud-sync/history 中归档旧版本，支持随时预览与一键回滚。")
+      .setDesc(
+        "覆盖更新文件前自动在云端 .cloud-sync/history 中归档旧版本，支持随时预览与一键回滚。"
+      )
       .addToggle((tg) =>
         tg
           .setValue(this.plugin.settings.versionHistory.enabled)
@@ -438,7 +451,6 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         s
           .setLimits(1, 20, 1)
           .setValue(this.plugin.settings.versionHistory.maxVersionsPerFile)
-          .setDynamicTooltip()
           .onChange(async (v) => {
             this.plugin.settings.versionHistory.maxVersionsPerFile = v;
             await this.plugin.saveSettings();
@@ -487,8 +499,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     if (gd.userEmail) {
       card.createDiv({
         text: `👤 当前已绑定 Google 账号：${gd.userEmail}`,
-        cls: "cvs-badge cvs-badge-ok",
-        attr: { style: "margin-bottom:10px;" },
+        cls: "cvs-badge cvs-badge-ok cvs-mb-10",
       });
     }
 
@@ -614,7 +625,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         });
     }
 
-    // Fallback manual PKCE URL paste (works on Mobile with standard Desktop App client ID!)
+    // Fallback manual PKCE URL paste
     const manualDetails = card.createEl("details", { cls: "cvs-guide" });
     manualDetails.createEl("summary", {
       text: "🔗 备用方式：手动打开授权链接并粘贴回调地址 / Code（适合手机端无配对码时使用）",
@@ -627,8 +638,9 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     const manualRow = manualDetails.createDiv({ cls: "cvs-action-row" });
     const pastedInput = manualDetails.createEl("input", {
       type: "text",
-      placeholder: "在此粘贴重定向后的完整 http://127.0.0.1/?code=... 网址或 code 值",
-      attr: { style: "width:100%;margin-top:8px;" },
+      placeholder:
+        "在此粘贴重定向后的完整 http://127.0.0.1/?code=... 网址或 code 值",
+      cls: "cvs-input-mt-8",
     });
 
     new ButtonComponent(manualRow)
@@ -682,8 +694,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     if (bd.userName) {
       card.createDiv({
         text: `👤 当前已绑定百度网盘账号：${bd.userName}  |  云端路径：${bdProvider.getRemoteBasePath()}`,
-        cls: "cvs-badge cvs-badge-ok",
-        attr: { style: "margin-bottom:10px;" },
+        cls: "cvs-badge cvs-badge-ok cvs-mb-10",
       });
     }
 
@@ -792,7 +803,6 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         });
     }
 
-    // OOB Authorization Code Flow (Alternative)
     const oobDetails = card.createEl("details", { cls: "cvs-guide" });
     oobDetails.createEl("summary", {
       text: "🔑 备用方式：OOB 网页授权码模式登录（打开链接复制授权码粘贴）",
@@ -802,7 +812,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     const oobInput = oobDetails.createEl("input", {
       type: "text",
       placeholder: "在此粘贴网页上显示的百度授权码 (Authorization Code)",
-      attr: { style: "width:100%;margin-top:8px;" },
+      cls: "cvs-input-mt-8",
     });
 
     new ButtonComponent(oobRow)

@@ -139,6 +139,7 @@
 
 .cvs-progress-bar {
   height: 100%;
+  width: var(--cvs-progress, 0%);
   background: var(--interactive-accent);
   border-radius: 999px;
   transition: width 0.2s ease;
@@ -244,4 +245,70 @@
   border: 1px solid var(--background-modifier-border);
   border-radius: 6px;
   margin-top: 8px;
+}
+
+/* Utility classes (avoid inline static styles per Obsidian guidelines) */
+.cvs-qr-caption {
+  color: #333333;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cvs-user-code {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 2px;
+}
+
+.cvs-status-strong {
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+.cvs-full-input {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.cvs-input-mt-8 {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.cvs-mono-textarea {
+  width: 100%;
+  margin-top: 10px;
+  font-family: var(--font-monospace);
+  font-size: 12px;
+}
+
+.cvs-title-reset {
+  margin: 0;
+}
+
+.cvs-clickable-row {
+  cursor: pointer;
+}
+
+.cvs-mt-12 {
+  margin-top: 12px;
+}
+
+.cvs-mb-10 {
+  margin-bottom: 10px;
+}
+
+.cvs-mr-6 {
+  margin-right: 6px;
+}
+
+.cvs-center-empty {
+  padding: 14px;
+  text-align: center;
+}
+
+.cvs-detail-text {
+  margin-top: 2px;
+  font-size: 11.5px;
 }

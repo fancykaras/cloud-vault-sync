@@ -394,24 +394,41 @@ export default class CloudVaultSyncPlugin extends Plugin {
   // Settings & Separate Per-Device SyncStateDB Persistence
   // ===========================================================================
   async loadSettings(): Promise<void> {
-    const saved = (await this.loadData()) || {};
+    const rawSaved = (await this.loadData()) as Partial<CloudVaultSyncSettings> | null;
+    const saved: Partial<CloudVaultSyncSettings> =
+      rawSaved && typeof rawSaved === "object" ? rawSaved : {};
     this.settings = {
       ...DEFAULT_SETTINGS,
       ...saved,
-      googleDrive: { ...DEFAULT_SETTINGS.googleDrive, ...(saved.googleDrive || {}) },
-      baiduNetdisk: { ...DEFAULT_SETTINGS.baiduNetdisk, ...(saved.baiduNetdisk || {}) },
-      encryption: { ...DEFAULT_SETTINGS.encryption, ...(saved.encryption || {}) },
-      selective: { ...DEFAULT_SETTINGS.selective, ...(saved.selective || {}) },
-      autoSync: { ...DEFAULT_SETTINGS.autoSync, ...(saved.autoSync || {}) },
+      googleDrive: {
+        ...DEFAULT_SETTINGS.googleDrive,
+        ...(saved.googleDrive ?? {}),
+      },
+      baiduNetdisk: {
+        ...DEFAULT_SETTINGS.baiduNetdisk,
+        ...(saved.baiduNetdisk ?? {}),
+      },
+      encryption: {
+        ...DEFAULT_SETTINGS.encryption,
+        ...(saved.encryption ?? {}),
+      },
+      selective: {
+        ...DEFAULT_SETTINGS.selective,
+        ...(saved.selective ?? {}),
+      },
+      autoSync: {
+        ...DEFAULT_SETTINGS.autoSync,
+        ...(saved.autoSync ?? {}),
+      },
       versionHistory: {
         ...DEFAULT_SETTINGS.versionHistory,
-        ...(saved.versionHistory || {}),
+        ...(saved.versionHistory ?? {}),
       },
     };
 
     // Seed vault subfolder default from actual vault name on first run
     if (
-      !saved?.baiduNetdisk?.vaultSubfolder &&
+      !saved.baiduNetdisk?.vaultSubfolder &&
       this.app?.vault?.getName
     ) {
       const vName = this.app.vault

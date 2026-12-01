@@ -1366,8 +1366,8 @@ export class VaultSyncEngine {
 
     const abs = this.app.vault.getAbstractFileByPath(norm);
     if (abs instanceof TFile) {
-      // Move to Obsidian `.trash` / system trash so local deletes are always recoverable too!
-      await this.app.vault.trash(abs, false);
+      // Respect user's Obsidian file deletion preference via FileManager.trashFile
+      await this.app.fileManager.trashFile(abs);
       return;
     }
 

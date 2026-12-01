@@ -101,7 +101,7 @@ export class SyncPathFilter {
 
   constructor(
     private cfg: SelectiveSyncConfig,
-    obsidianConfigDir = ".obsidian"
+    obsidianConfigDir: string
   ) {
     this.configDir = normalizeVaultPath(obsidianConfigDir);
     this.regexes = [];

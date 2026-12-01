@@ -80,20 +80,20 @@ function toArrayBuffer(view) {
 }
 async function sha256Hex(data) {
   const buf = data instanceof Uint8Array ? toArrayBuffer(data) : data;
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buf);
+  const digest = await window.crypto.subtle.digest("SHA-256", buf);
   return bytesToHex(new Uint8Array(digest));
 }
 function randomId(byteLen = 16) {
   const arr = new Uint8Array(byteLen);
-  globalThis.crypto.getRandomValues(arr);
+  window.crypto.getRandomValues(arr);
   return bytesToHex(arr);
 }
 async function generatePkcePair() {
   const raw = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(raw);
+  window.crypto.getRandomValues(raw);
   const verifier = bytesToBase64Url(raw);
   const encoded = new TextEncoder().encode(verifier);
-  const digest = await globalThis.crypto.subtle.digest(
+  const digest = await window.crypto.subtle.digest(
     "SHA-256",
     toArrayBuffer(encoded)
   );
@@ -119,7 +119,7 @@ var E2EEEngine = class {
     const cached = this.keyCache.get(cacheKey);
     if (cached) return cached;
     const enc = new TextEncoder();
-    const keyMaterial = await globalThis.crypto.subtle.importKey(
+    const keyMaterial = await window.crypto.subtle.importKey(
       "raw",
       toArrayBuffer(enc.encode(password)),
       { name: "PBKDF2" },
@@ -127,7 +127,7 @@ var E2EEEngine = class {
       ["deriveKey"]
     );
     const salt = base64ToBytes(saltBase64);
-    const derived = await globalThis.crypto.subtle.deriveKey(
+    const derived = await window.crypto.subtle.deriveKey(
       {
         name: "PBKDF2",
         salt: toArrayBuffer(salt),
@@ -147,7 +147,7 @@ var E2EEEngine = class {
   }
   async createVaultVerifier(password) {
     const salt = new Uint8Array(16);
-    globalThis.crypto.getRandomValues(salt);
+    window.crypto.getRandomValues(salt);
     const saltBase64 = bytesToBase64(salt);
     const plain = new TextEncoder().encode(VERIFIER_PLAINTEXT);
     const encrypted = await this.encryptBuffer(
@@ -181,8 +181,8 @@ var E2EEEngine = class {
     }
     const key = await this.deriveKey(password, saltBase64);
     const iv = new Uint8Array(IV_LENGTH);
-    globalThis.crypto.getRandomValues(iv);
-    const ciphertext = await globalThis.crypto.subtle.encrypt(
+    window.crypto.getRandomValues(iv);
+    const ciphertext = await window.crypto.subtle.encrypt(
       { name: "AES-GCM", iv: toArrayBuffer(iv) },
       key,
       plain
@@ -208,7 +208,7 @@ var E2EEEngine = class {
     const iv = full.subarray(E2EE_MAGIC.length, E2EE_MAGIC.length + IV_LENGTH);
     const body = full.subarray(E2EE_MAGIC.length + IV_LENGTH);
     try {
-      return await globalThis.crypto.subtle.decrypt(
+      return await window.crypto.subtle.decrypt(
         { name: "AES-GCM", iv: toArrayBuffer(iv) },
         key,
         toArrayBuffer(body)
@@ -419,7 +419,7 @@ function normalizeVaultPath(p) {
   return p.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+/g, "/").trim();
 }
 async function sleepMs(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 async function withRetry(opName, fn, maxAttempts = 3, baseDelayMs = 800) {
   let lastErr;
@@ -510,12 +510,12 @@ var BaiduNetdiskProvider = class {
       method: "GET",
       throw: false
     });
-    if (resp.status >= 400 || resp.json?.error) {
+    const data = resp.json;
+    if (resp.status >= 400 || data?.error || !data?.device_code || !data?.user_code) {
       throw new Error(
-        `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u8BBE\u5907\u7801\u5931\u8D25: ${resp.json?.error_description || resp.text}`
+        `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u8BBE\u5907\u7801\u5931\u8D25: ${data?.error_description || resp.text}`
       );
     }
-    const data = resp.json;
     return {
       deviceCode: data.device_code,
       userCode: data.user_code,
@@ -540,7 +540,11 @@ var BaiduNetdiskProvider = class {
     });
     const data = resp.json;
     if (resp.status === 200 && data?.access_token) {
-      await this.saveTokens(data.access_token, data.refresh_token, data.expires_in);
+      await this.saveTokens(
+        data.access_token,
+        data.refresh_token,
+        data.expires_in ? Number(data.expires_in) : void 0
+      );
       await this.fetchUserInfo().catch(() => void 0);
       return "completed";
     }
@@ -593,13 +597,17 @@ var BaiduNetdiskProvider = class {
       method: "GET",
       throw: false
     });
-    if (resp.status >= 400 || resp.json?.error) {
+    const data = resp.json;
+    if (resp.status >= 400 || data?.error || !data?.access_token) {
       throw new Error(
-        `\u6362\u53D6\u767E\u5EA6\u7F51\u76D8 Token \u5931\u8D25: ${resp.json?.error_description || resp.text}`
+        `\u6362\u53D6\u767E\u5EA6\u7F51\u76D8 Token \u5931\u8D25: ${data?.error_description || resp.text}`
       );
     }
-    const data = resp.json;
-    await this.saveTokens(data.access_token, data.refresh_token, data.expires_in);
+    await this.saveTokens(
+      data.access_token,
+      data.refresh_token,
+      data.expires_in ? Number(data.expires_in) : void 0
+    );
     await this.fetchUserInfo().catch(() => void 0);
   }
   async saveTokens(accessToken, refreshToken, expiresInSec) {
@@ -635,16 +643,16 @@ var BaiduNetdiskProvider = class {
         method: "GET",
         throw: false
       });
-      if (resp.status >= 400 || resp.json?.error) {
+      const data = resp.json;
+      if (resp.status >= 400 || data?.error || !data?.access_token) {
         throw new Error(
-          `\u5237\u65B0\u767E\u5EA6\u7F51\u76D8 Access Token \u5931\u8D25: ${resp.json?.error_description || resp.text}`
+          `\u5237\u65B0\u767E\u5EA6\u7F51\u76D8 Access Token \u5931\u8D25: ${data?.error_description || resp.text}`
         );
       }
-      const data = resp.json;
       await this.saveTokens(
         data.access_token,
         data.refresh_token,
-        data.expires_in
+        data.expires_in ? Number(data.expires_in) : void 0
       );
       return data.access_token;
     });
@@ -658,12 +666,13 @@ var BaiduNetdiskProvider = class {
       method: "GET",
       throw: false
     });
-    if (uResp.status >= 400 || uResp.json?.errno && uResp.json.errno !== 0) {
+    const uData = uResp.json;
+    if (uResp.status >= 400 || uData?.errno && uData.errno !== 0) {
       throw new Error(
-        `\u67E5\u8BE2\u767E\u5EA6\u7F51\u76D8\u7528\u6237\u4FE1\u606F\u5931\u8D25 (errno ${uResp.json?.errno}): ${uResp.text}`
+        `\u67E5\u8BE2\u767E\u5EA6\u7F51\u76D8\u7528\u6237\u4FE1\u606F\u5931\u8D25 (errno ${uData?.errno}): ${uResp.text}`
       );
     }
-    const name = uResp.json?.netdisk_name || uResp.json?.baidu_name || "\u767E\u5EA6\u7F51\u76D8\u7528\u6237";
+    const name = uData?.netdisk_name || uData?.baidu_name || "\u767E\u5EA6\u7F51\u76D8\u7528\u6237";
     const cfg = this.getConfig();
     if (name && name !== cfg.userName) {
       await this.onSaveConfig({ ...cfg, userName: name });
@@ -677,9 +686,10 @@ var BaiduNetdiskProvider = class {
       method: "GET",
       throw: false
     });
-    if (qResp.status === 200 && qResp.json?.errno === 0) {
-      used = Number(qResp.json.used);
-      total = Number(qResp.json.total);
+    const qData = qResp.json;
+    if (qResp.status === 200 && qData?.errno === 0) {
+      used = qData.used !== void 0 ? Number(qData.used) : void 0;
+      total = qData.total !== void 0 ? Number(qData.total) : void 0;
     }
     return { name, used, total };
   }
@@ -711,7 +721,8 @@ var BaiduNetdiskProvider = class {
       method: "GET",
       throw: false
     });
-    if (checkResp.status === 200 && checkResp.json?.errno === 0) {
+    const checkData = checkResp.json;
+    if (checkResp.status === 200 && checkData?.errno === 0) {
       return;
     }
     const body = new URLSearchParams({
@@ -728,7 +739,8 @@ var BaiduNetdiskProvider = class {
       body: body.toString(),
       throw: false
     });
-    const errno = createResp.json?.errno;
+    const createData = createResp.json;
+    const errno = createData?.errno;
     if (errno !== 0 && errno !== -8) {
       throw new Error(
         `\u65E0\u6CD5\u5728\u767E\u5EA6\u7F51\u76D8\u521B\u5EFA\u76EE\u5F55 "${fullDirPath}" (errno=${errno})\u3002\u8BF7\u786E\u8BA4\u300C\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u300D\u4E0E\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u63A7\u5236\u53F0\u6CE8\u518C\u7684\u540D\u79F0\u5B8C\u5168\u4E00\u81F4\uFF01`
@@ -761,7 +773,8 @@ var BaiduNetdiskProvider = class {
           method: "GET",
           throw: false
         });
-        if (r.json?.errno === 31034) {
+        const parsed = r.json;
+        if (parsed?.errno === 31034) {
           await sleepMs(1500);
           throw new Error("\u767E\u5EA6\u7F51\u76D8\u63A5\u53E3\u9891\u7387\u9650\u5236 (31034)\uFF0C\u6B63\u5728\u91CD\u8BD5...");
         }
@@ -800,7 +813,7 @@ var BaiduNetdiskProvider = class {
     const out = /* @__PURE__ */ new Map();
     const queue = [rootDir];
     while (queue.length > 0) {
-      const dir = queue.shift();
+      const dir = queue.shift() ?? rootDir;
       let start = 0;
       const limit = 1e3;
       while (true) {
@@ -817,12 +830,13 @@ var BaiduNetdiskProvider = class {
           method: "GET",
           throw: false
         });
-        const errno = resp.json?.errno;
+        const data = resp.json;
+        const errno = data?.errno;
         if (errno === -9) break;
         if (errno && errno !== 0) {
           throw new Error(`\u767E\u5EA6\u7F51\u76D8\u8BFB\u53D6\u76EE\u5F55\u5931\u8D25 (errno=${errno}): ${dir}`);
         }
-        const list = resp.json?.list || [];
+        const list = data?.list || [];
         for (const item of list) {
           if (item.isdir === 1) {
             queue.push(item.path);
@@ -864,7 +878,6 @@ var BaiduNetdiskProvider = class {
         isdir: "0",
         autoinit: "1",
         rtype: "3",
-        // Overwrite existing file at path
         block_list: JSON.stringify(blockMd5s),
         local_ctime: String(mtimeSec),
         local_mtime: String(mtimeSec)
@@ -884,7 +897,7 @@ var BaiduNetdiskProvider = class {
           `\u767E\u5EA6\u7F51\u76D8\u9884\u4E0A\u4F20\u5931\u8D25 (errno=${preJson?.errno}): ${preResp.text}`
         );
       }
-      if (preJson.return_type === 2 && preJson.info?.fs_id) {
+      if (preJson?.return_type === 2 && preJson.info?.fs_id !== void 0) {
         const fsId2 = String(preJson.info.fs_id);
         this.fsIdCache.set(fullPath, fsId2);
         return {
@@ -895,8 +908,8 @@ var BaiduNetdiskProvider = class {
           checksum: preJson.info.md5
         };
       }
-      const uploadId = preJson.uploadid;
-      const neededSlices = Array.isArray(preJson.block_list) && preJson.block_list.length > 0 ? preJson.block_list.map((n) => Number(n)) : blockMd5s.map((_, idx) => idx);
+      const uploadId = preJson?.uploadid || "";
+      const neededSlices = Array.isArray(preJson?.block_list) && preJson.block_list.length > 0 ? preJson.block_list.map((n) => Number(n)) : blockMd5s.map((_, idx) => idx);
       const fullBytes = new Uint8Array(uploadBuffer);
       for (const partSeq of neededSlices) {
         const start = partSeq * BAIDU_SLICE_BYTES;
@@ -936,7 +949,8 @@ Content-Type: application/octet-stream\r
           body: multipartBody,
           throw: false
         });
-        if (partResp.status >= 400 || partResp.json?.error_code && partResp.json.error_code !== 0) {
+        const partJson = partResp.json;
+        if (partResp.status >= 400 || partJson?.error_code && partJson.error_code !== 0) {
           throw new Error(
             `\u767E\u5EA6\u7F51\u76D8\u5206\u7247 #${partSeq} \u4E0A\u4F20\u5931\u8D25: ${partResp.text}`
           );
@@ -947,7 +961,6 @@ Content-Type: application/octet-stream\r
         size: String(uploadBuffer.byteLength),
         isdir: "0",
         rtype: "3",
-        // Overwrite on duplicate
         uploadid: uploadId,
         block_list: JSON.stringify(blockMd5s),
         local_ctime: String(mtimeSec),
@@ -968,14 +981,14 @@ Content-Type: application/octet-stream\r
           `\u767E\u5EA6\u7F51\u76D8\u5408\u5E76\u6587\u4EF6\u5931\u8D25 (errno=${createJson?.errno}): ${createResp.text}`
         );
       }
-      const fsId = String(createJson.fs_id);
+      const fsId = String(createJson?.fs_id ?? "");
       this.fsIdCache.set(fullPath, fsId);
       return {
         path: normalizeVaultPath(remotePath),
         remoteId: fsId,
         size: data.byteLength,
         mtime,
-        checksum: createJson.md5
+        checksum: createJson?.md5
       };
     });
   }
@@ -1004,12 +1017,13 @@ Content-Type: application/octet-stream\r
         method: "GET",
         throw: false
       });
-      if (metaResp.status >= 400 || metaResp.json?.errno && metaResp.json.errno !== 0) {
+      const metaJson = metaResp.json;
+      if (metaResp.status >= 400 || metaJson?.errno && metaJson.errno !== 0) {
         throw new Error(
-          `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u94FE\u63A5\u5931\u8D25 (errno=${metaResp.json?.errno}): ${metaResp.text}`
+          `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u94FE\u63A5\u5931\u8D25 (errno=${metaJson?.errno}): ${metaResp.text}`
         );
       }
-      const dlink = metaResp.json?.list?.[0]?.dlink;
+      const dlink = metaJson?.list?.[0]?.dlink;
       if (!dlink) {
         this.fsIdCache.delete(fullPath);
         const refreshed = await this.resolveFsIdByPath(fullPath);
@@ -1068,10 +1082,11 @@ Content-Type: application/octet-stream\r
         method: "GET",
         throw: false
       });
-      if (resp.status !== 200 || resp.json?.errno !== 0) {
+      const data = resp.json;
+      if (resp.status !== 200 || data?.errno !== 0) {
         return void 0;
       }
-      const list = resp.json?.list || [];
+      const list = data?.list || [];
       for (const item of list) {
         if (item.isdir === 0 && (item.path === fullBaiduPath || item.server_filename === fileName)) {
           const id = String(item.fs_id);
@@ -1102,7 +1117,8 @@ Content-Type: application/octet-stream\r
         body: body.toString(),
         throw: false
       });
-      const errno = resp.json?.errno;
+      const data = resp.json;
+      const errno = data?.errno;
       if (resp.status >= 400 || errno && errno !== 0 && errno !== -9 && errno !== 12) {
         throw new Error(`\u767E\u5EA6\u7F51\u76D8\u5220\u9664\u5931\u8D25 (errno=${errno}): ${resp.text}`);
       }
@@ -1141,7 +1157,9 @@ var GoogleDriveProvider = class {
   // ===========================================================================
   async authorizeDesktopLoopback(timeoutMs = 18e4) {
     if (!import_obsidian2.Platform.isDesktopApp) {
-      throw new Error("\u672C\u5730\u56DE\u73AF\u76D1\u542C\u4EC5\u652F\u6301\u684C\u9762\u7AEF\uFF0C\u624B\u673A\u7AEF\u8BF7\u4F7F\u7528\u300C\u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\u300D\u6216\u300C\u624B\u52A8\u7C98\u8D34\u6388\u6743\u7801/\u914D\u5BF9\u7801\u300D\u3002");
+      throw new Error(
+        "\u672C\u5730\u56DE\u73AF\u76D1\u542C\u4EC5\u652F\u6301\u684C\u9762\u7AEF\uFF0C\u624B\u673A\u7AEF\u8BF7\u4F7F\u7528\u300C\u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\u300D\u6216\u300C\u624B\u52A8\u7C98\u8D34\u6388\u6743\u7801/\u914D\u5BF9\u7801\u300D\u3002"
+      );
     }
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
@@ -1149,55 +1167,63 @@ var GoogleDriveProvider = class {
     }
     const req = window.require;
     if (!req) {
-      throw new Error("\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u672C\u5730 HTTP \u76D1\u542C\uFF0C\u8BF7\u6539\u7528\u624B\u52A8\u7C98\u8D34\u6A21\u5F0F\u6216\u8BBE\u5907\u7801\u6A21\u5F0F\u3002");
+      throw new Error(
+        "\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u672C\u5730 HTTP \u76D1\u542C\uFF0C\u8BF7\u6539\u7528\u624B\u52A8\u7C98\u8D34\u6A21\u5F0F\u6216\u8BBE\u5907\u7801\u6A21\u5F0F\u3002"
+      );
     }
     const http = req("http");
     const { verifier, challenge } = await generatePkcePair();
     return new Promise((resolve, reject) => {
       let settled = false;
-      const server = http.createServer(async (incoming, res) => {
-        try {
-          const reqUrl = new URL(incoming.url || "/", "http://127.0.0.1");
-          const errParam = reqUrl.searchParams.get("error");
-          const code = reqUrl.searchParams.get("code");
-          if (errParam) {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(`<h2>\u274C Google \u6388\u6743\u88AB\u53D6\u6D88\u6216\u5931\u8D25: ${errParam}</h2><p>\u60A8\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u8FD4\u56DE Obsidian\u3002</p>`);
+      const server = http.createServer((incoming, res) => {
+        void (async () => {
+          try {
+            const reqUrl = new URL(incoming.url || "/", "http://127.0.0.1");
+            const errParam = reqUrl.searchParams.get("error");
+            const code = reqUrl.searchParams.get("code");
+            if (errParam) {
+              res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
+              res.end(
+                `<h2>\u274C Google \u6388\u6743\u88AB\u53D6\u6D88\u6216\u5931\u8D25: ${errParam}</h2><p>\u60A8\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u8FD4\u56DE Obsidian\u3002</p>`
+              );
+              if (!settled) {
+                settled = true;
+                server.close();
+                reject(new Error(`Google OAuth \u9519\u8BEF: ${errParam}`));
+              }
+              return;
+            }
+            if (!code) {
+              res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+              res.end("Waiting for Google OAuth callback...");
+              return;
+            }
+            const addr = server.address();
+            const port = addr && typeof addr === "object" ? addr.port : 0;
+            const redirectUri = `http://127.0.0.1:${port}`;
+            await this.exchangeCodeForToken(code, verifier, redirectUri);
+            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(
+              `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;"><h2>\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01</h2><p>\u8BF7\u5173\u95ED\u6B64\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u5E76\u8FD4\u56DE Obsidian\u3002</p></body></html>`
+            );
             if (!settled) {
               settled = true;
               server.close();
-              reject(new Error(`Google OAuth \u9519\u8BEF: ${errParam}`));
+              resolve();
             }
-            return;
+          } catch (err) {
+            const errorObj = err instanceof Error ? err : new Error(String(err));
+            res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(`<h2>\u274C Token \u6362\u53D6\u5931\u8D25</h2><pre>${errorObj.message}</pre>`);
+            if (!settled) {
+              settled = true;
+              server.close();
+              reject(errorObj);
+            }
           }
-          if (!code) {
-            res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-            res.end("Waiting for Google OAuth callback...");
-            return;
-          }
-          const addr = server.address();
-          const redirectUri = `http://127.0.0.1:${addr.port}`;
-          await this.exchangeCodeForToken(code, verifier, redirectUri);
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(
-            `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;"><h2>\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01</h2><p>\u8BF7\u5173\u95ED\u6B64\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u5E76\u8FD4\u56DE Obsidian\u3002</p></body></html>`
-          );
-          if (!settled) {
-            settled = true;
-            server.close();
-            resolve();
-          }
-        } catch (err) {
-          res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(`<h2>\u274C Token \u6362\u53D6\u5931\u8D25</h2><pre>${String(err)}</pre>`);
-          if (!settled) {
-            settled = true;
-            server.close();
-            reject(err);
-          }
-        }
+        })();
       });
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         if (!settled) {
           settled = true;
           server.close();
@@ -1206,11 +1232,12 @@ var GoogleDriveProvider = class {
       }, timeoutMs);
       server.listen(0, "127.0.0.1", () => {
         const addr = server.address();
-        const redirectUri = `http://127.0.0.1:${addr.port}`;
+        const port = addr && typeof addr === "object" ? addr.port : 0;
+        const redirectUri = `http://127.0.0.1:${port}`;
         const authUrl = this.buildAuthUrl(challenge, redirectUri);
         window.open(authUrl, "_blank");
       });
-      server.on("close", () => clearTimeout(timer));
+      server.on("close", () => window.clearTimeout(timer));
     });
   }
   // ===========================================================================
@@ -1286,6 +1313,9 @@ var GoogleDriveProvider = class {
       throw new Error(`Google Token \u4EA4\u6362\u5931\u8D25 (${resp.status}): ${resp.text}`);
     }
     const data = resp.json;
+    if (!data.access_token) {
+      throw new Error(`Google \u672A\u8FD4\u56DE access_token: ${resp.text}`);
+    }
     const updated = {
       ...cfg,
       accessToken: data.access_token,
@@ -1297,12 +1327,13 @@ var GoogleDriveProvider = class {
   }
   // ===========================================================================
   // OAuth 2.0 Method 3: TV & Limited-Input Device Code Flow (Mobile-Friendly!)
-  // Works with "TVs and Limited-Input devices" Client ID + drive.file scope
   // ===========================================================================
   async startDeviceCodeFlow() {
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199 Google OAuth Client ID\uFF08\u5BA2\u6237\u7AEF\u7C7B\u578B\u9700\u9009 TVs and Limited-Input devices\uFF09\u3002");
+      throw new Error(
+        "\u8BF7\u5148\u586B\u5199 Google OAuth Client ID\uFF08\u5BA2\u6237\u7AEF\u7C7B\u578B\u9700\u9009 TVs and Limited-Input devices\uFF09\u3002"
+      );
     }
     const body = new URLSearchParams({
       client_id: cfg.clientId.trim(),
@@ -1378,7 +1409,9 @@ var GoogleDriveProvider = class {
         return cfg.accessToken;
       }
       if (!cfg.refreshToken) {
-        throw new Error("Google Drive \u5C1A\u672A\u6388\u6743\u6216\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u767B\u5F55\u3002");
+        throw new Error(
+          "Google Drive \u5C1A\u672A\u6388\u6743\u6216\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u767B\u5F55\u3002"
+        );
       }
       const body = new URLSearchParams({
         client_id: cfg.clientId.trim(),
@@ -1396,9 +1429,14 @@ var GoogleDriveProvider = class {
         throw: false
       });
       if (resp.status >= 400) {
-        throw new Error(`\u5237\u65B0 Google Access Token \u5931\u8D25 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `\u5237\u65B0 Google Access Token \u5931\u8D25 (${resp.status}): ${resp.text}`
+        );
       }
       const data = resp.json;
+      if (!data.access_token) {
+        throw new Error(`\u5237\u65B0 Google Token \u672A\u8FD4\u56DE access_token: ${resp.text}`);
+      }
       const updated = {
         ...cfg,
         accessToken: data.access_token,
@@ -1417,7 +1455,9 @@ var GoogleDriveProvider = class {
       throw: false
     });
     if (resp.status >= 400) {
-      throw new Error(`\u67E5\u8BE2 Google Drive \u8D26\u6237\u4FE1\u606F\u5931\u8D25 (${resp.status}): ${resp.text}`);
+      throw new Error(
+        `\u67E5\u8BE2 Google Drive \u8D26\u6237\u4FE1\u606F\u5931\u8D25 (${resp.status}): ${resp.text}`
+      );
     }
     const data = resp.json;
     const email = data?.user?.emailAddress || data?.user?.displayName || "";
@@ -1473,7 +1513,8 @@ var GoogleDriveProvider = class {
           headers: { Authorization: `Bearer ${token}` },
           throw: false
         });
-        if (checkResp.status === 200 && !checkResp.json?.trashed) {
+        const checked = checkResp.json;
+        if (checkResp.status === 200 && !checked?.trashed) {
           this.folderCache.set("", cfg.rootFolderId);
           return cfg.rootFolderId;
         }
@@ -1489,8 +1530,9 @@ var GoogleDriveProvider = class {
         headers: { Authorization: `Bearer ${token}` },
         throw: false
       });
-      if (searchResp.status === 200 && searchResp.json?.files?.length > 0) {
-        const foundId = searchResp.json.files[0].id;
+      const searchData = searchResp.json;
+      if (searchResp.status === 200 && searchData?.files && searchData.files.length > 0) {
+        const foundId = searchData.files[0].id;
         await this.onSaveConfig({ ...cfg, rootFolderId: foundId });
         this.folderCache.set("", foundId);
         return foundId;
@@ -1514,16 +1556,16 @@ var GoogleDriveProvider = class {
           `\u521B\u5EFA Google Drive \u6839\u76EE\u5F55\u5931\u8D25 (${createResp.status}): ${createResp.text}`
         );
       }
-      const newId = createResp.json.id;
-      await this.onSaveConfig({ ...cfg, rootFolderId: newId });
-      this.folderCache.set("", newId);
-      return newId;
+      const created = createResp.json;
+      await this.onSaveConfig({ ...cfg, rootFolderId: created.id });
+      this.folderCache.set("", created.id);
+      return created.id;
     });
   }
   async ensureParentFolderId(vaultRelativePath) {
     const norm = normalizeVaultPath(vaultRelativePath);
     const parts = norm.split("/");
-    const fileName = parts.pop();
+    const fileName = parts.pop() ?? norm;
     const folderRelPath = parts.join("/");
     if (!folderRelPath) {
       const rootId2 = await this.ensureRootFolderId();
@@ -1556,8 +1598,9 @@ var GoogleDriveProvider = class {
           headers: { Authorization: `Bearer ${token}` },
           throw: false
         });
-        if (searchResp.status === 200 && searchResp.json?.files?.length > 0) {
-          currentParentId = searchResp.json.files[0].id;
+        const searchData = searchResp.json;
+        if (searchResp.status === 200 && searchData?.files && searchData.files.length > 0) {
+          currentParentId = searchData.files[0].id;
           this.folderCache.set(builtPath, currentParentId);
           continue;
         }
@@ -1580,7 +1623,8 @@ var GoogleDriveProvider = class {
             `\u521B\u5EFA\u5B50\u76EE\u5F55 "${builtPath}" \u5931\u8D25 (${createResp.status}): ${createResp.text}`
           );
         }
-        currentParentId = createResp.json.id;
+        const created = createResp.json;
+        currentParentId = created.id;
         this.folderCache.set(builtPath, currentParentId);
       }
       return { parentId: currentParentId, fileName };
@@ -1614,15 +1658,18 @@ var GoogleDriveProvider = class {
               throw: false
             });
             if (r.status >= 400) {
-              throw new Error(`Google Drive \u5217\u8868\u8BF7\u6C42\u5931\u8D25 (${r.status}): ${r.text}`);
+              throw new Error(
+                `Google Drive \u5217\u8868\u8BF7\u6C42\u5931\u8D25 (${r.status}): ${r.text}`
+              );
             }
             return r;
           });
-          const files = resp.json?.files || [];
+          const listData = resp.json;
+          const files = listData?.files || [];
           for (const item of files) {
             const parentId = item.parents?.[0];
             if (!parentId || !folderIdToPath.has(parentId)) continue;
-            const parentRel = folderIdToPath.get(parentId);
+            const parentRel = folderIdToPath.get(parentId) ?? "";
             const itemRelPath = parentRel ? `${parentRel}/${item.name}` : item.name;
             if (item.mimeType === FOLDER_MIME) {
               folderIdToPath.set(item.id, itemRelPath);
@@ -1642,7 +1689,7 @@ var GoogleDriveProvider = class {
               }
             }
           }
-          pageToken = resp.json?.nextPageToken || "";
+          pageToken = listData?.nextPageToken || "";
         } while (pageToken);
       }
       frontier = nextFrontier;
@@ -1653,26 +1700,29 @@ var GoogleDriveProvider = class {
   // Download, Upload (Multipart & Resumable), Delete
   // ===========================================================================
   async downloadFile(remotePath, remoteId) {
-    let fileId = remoteId;
-    if (!fileId) {
+    let resolvedId = remoteId;
+    if (!resolvedId) {
       const found = await this.findFileIdByPath(remotePath);
       if (!found) {
         throw new Error(`Google Drive \u4E2D\u627E\u4E0D\u5230\u6587\u4EF6: ${remotePath}`);
       }
-      fileId = found;
+      resolvedId = found;
     }
+    const targetFileId = resolvedId;
     return withRetry(`\u4E0B\u8F7D ${remotePath}`, async () => {
       const token = await this.ensureValidToken();
       const resp = await (0, import_obsidian2.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-          fileId
+          targetFileId
         )}?alt=media`,
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
         throw: false
       });
       if (resp.status >= 400) {
-        throw new Error(`\u4E0B\u8F7D Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `\u4E0B\u8F7D Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`
+        );
       }
       return resp.arrayBuffer;
     });
@@ -1685,7 +1735,14 @@ var GoogleDriveProvider = class {
       targetId = await this.findChildFileId(parentId, fileName);
     }
     if (data.byteLength > RESUMABLE_THRESHOLD_BYTES) {
-      return this.uploadResumable(normPath, fileName, parentId, data, mtime, targetId);
+      return this.uploadResumable(
+        normPath,
+        fileName,
+        parentId,
+        data,
+        mtime,
+        targetId
+      );
     }
     return withRetry(`\u4E0A\u4F20 ${normPath}`, async () => {
       const token = await this.ensureValidToken();
@@ -1776,7 +1833,9 @@ Content-Type: application/octet-stream\r
     }
     const sessionUri = initResp.headers["location"] || initResp.headers["Location"];
     if (!sessionUri) {
-      throw new Error("Google Drive \u672A\u8FD4\u56DE\u65AD\u70B9\u4E0A\u4F20\u4F1A\u8BDD\u5730\u5740 (Location Header)\u3002");
+      throw new Error(
+        "Google Drive \u672A\u8FD4\u56DE\u65AD\u70B9\u4E0A\u4F20\u4F1A\u8BDD\u5730\u5740 (Location Header)\u3002"
+      );
     }
     const fullBytes = new Uint8Array(data);
     let offset = 0;
@@ -1814,16 +1873,17 @@ Content-Type: application/octet-stream\r
     };
   }
   async deleteFile(remotePath, remoteId) {
-    let fileId = remoteId;
-    if (!fileId) {
-      fileId = await this.findFileIdByPath(remotePath);
+    let resolvedId = remoteId;
+    if (!resolvedId) {
+      resolvedId = await this.findFileIdByPath(remotePath);
     }
-    if (!fileId) return;
+    if (!resolvedId) return;
+    const targetFileId = resolvedId;
     await withRetry(`\u5220\u9664 ${remotePath}`, async () => {
       const token = await this.ensureValidToken();
       const resp = await (0, import_obsidian2.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-          fileId
+          targetFileId
         )}`,
         method: "PATCH",
         headers: {
@@ -1834,7 +1894,9 @@ Content-Type: application/octet-stream\r
         throw: false
       });
       if (resp.status >= 400 && resp.status !== 404) {
-        throw new Error(`\u5220\u9664 Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`);
+        throw new Error(
+          `\u5220\u9664 Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`
+        );
       }
     });
   }
@@ -1851,15 +1913,16 @@ Content-Type: application/octet-stream\r
       headers: { Authorization: `Bearer ${token}` },
       throw: false
     });
-    if (resp.status === 200 && resp.json?.files?.length > 0) {
-      return resp.json.files[0].id;
+    const listData = resp.json;
+    if (resp.status === 200 && listData?.files && listData.files.length > 0) {
+      return listData.files[0].id;
     }
     return void 0;
   }
   async findFileIdByPath(vaultRelativePath) {
     const norm = normalizeVaultPath(vaultRelativePath);
     const parts = norm.split("/");
-    const fileName = parts.pop();
+    const fileName = parts.pop() ?? norm;
     let currentParentId = await this.ensureRootFolderId();
     const token = await this.ensureValidToken();
     for (const seg of parts) {
@@ -1874,10 +1937,11 @@ Content-Type: application/octet-stream\r
         headers: { Authorization: `Bearer ${token}` },
         throw: false
       });
-      if (r.status !== 200 || !r.json?.files?.length) {
+      const listData = r.json;
+      if (r.status !== 200 || !listData?.files || listData.files.length === 0) {
         return void 0;
       }
-      currentParentId = r.json.files[0].id;
+      currentParentId = listData.files[0].id;
     }
     return this.findChildFileId(currentParentId, fileName);
   }
@@ -2030,7 +2094,7 @@ function getFileExtension(vaultPath) {
   return name.slice(idx + 1).toLowerCase();
 }
 var SyncPathFilter = class {
-  constructor(cfg, obsidianConfigDir = ".obsidian") {
+  constructor(cfg, obsidianConfigDir) {
     this.cfg = cfg;
     this.configDir = normalizeVaultPath(obsidianConfigDir);
     this.regexes = [];
@@ -3403,7 +3467,7 @@ var VaultSyncEngine = class {
     this.suppressPath(norm);
     const abs = this.app.vault.getAbstractFileByPath(norm);
     if (abs instanceof import_obsidian3.TFile) {
-      await this.app.vault.trash(abs, false);
+      await this.app.fileManager.trashFile(abs);
       return;
     }
     if (await this.app.vault.adapter.exists(norm)) {
@@ -3535,7 +3599,7 @@ async function exportPairingCode(settings, pin) {
     throw new Error("\u914D\u5BF9\u4FDD\u62A4\u53E3\u4EE4\u81F3\u5C11\u9700\u8981 4 \u4F4D\u5B57\u7B26\u3002");
   }
   const salt = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(salt);
+  window.crypto.getRandomValues(salt);
   const saltBase64 = bytesToBase64(salt);
   const payload = {
     activeProvider: settings.activeProvider,
@@ -3598,6 +3662,30 @@ async function importPairingCode(pairingString, pin) {
 }
 
 // src/ui/modals.ts
+var ConfirmActionModal = class extends import_obsidian4.Modal {
+  constructor(app, titleText, messageText, confirmLabel, onConfirm) {
+    super(app);
+    this.titleText = titleText;
+    this.messageText = messageText;
+    this.confirmLabel = confirmLabel;
+    this.onConfirm = onConfirm;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl("h2", { text: this.titleText });
+    contentEl.createEl("p", { text: this.messageText, cls: "cvs-card-sub" });
+    const row = contentEl.createDiv({ cls: "cvs-action-row" });
+    new import_obsidian4.ButtonComponent(row).setButtonText("\u53D6\u6D88").onClick(() => this.close());
+    new import_obsidian4.ButtonComponent(row).setButtonText(this.confirmLabel).setClass("mod-warning").onClick(async () => {
+      this.close();
+      await this.onConfirm();
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
 var DeviceAuthModal = class extends import_obsidian4.Modal {
   constructor(app, providerLabel, session, pollFn, onSuccess) {
     super(app);
@@ -3624,9 +3712,9 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
           alt: "\u626B\u7801\u6388\u6743\u4E8C\u7EF4\u7801"
         }
       });
-      qrWrap.createEl("span", {
+      qrWrap.createSpan({
         text: "\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8 App \u626B\u7801\u76F4\u63A5\u6388\u6743",
-        attr: { style: "color:#333;font-size:12px;font-weight:600;" }
+        cls: "cvs-qr-caption"
       });
     }
     const codeCard = contentEl.createDiv({ cls: "cvs-card" });
@@ -3636,10 +3724,7 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     });
     codeCard.createDiv({
       text: this.session.userCode,
-      cls: "cvs-code-box",
-      attr: {
-        style: "font-size:20px;font-weight:700;text-align:center;letter-spacing:2px;"
-      }
+      cls: "cvs-code-box cvs-user-code"
     });
     const btnRow = codeCard.createDiv({ cls: "cvs-action-row" });
     new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F4CB} \u590D\u5236\u9A8C\u8BC1\u7801").onClick(async () => {
@@ -3651,8 +3736,7 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     });
     const statusEl = contentEl.createDiv({
       text: "\u23F3 \u6B63\u5728\u7B49\u5F85\u60A8\u5728\u6D4F\u89C8\u5668\u6216\u624B\u673A App \u4E2D\u786E\u8BA4\u6388\u6743...",
-      cls: "cvs-card-sub",
-      attr: { style: "margin-top:12px;font-weight:600;" }
+      cls: "cvs-card-sub cvs-status-strong"
     });
     const intervalMs = Math.max(4, this.session.intervalSec || 5) * 1e3;
     const deadline = Date.now() + (this.session.expiresIn || 600) * 1e3;
@@ -3678,9 +3762,13 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
         statusEl.setText(`\u274C \u6388\u6743\u51FA\u9519: ${msg}`);
         return;
       }
-      this.pollTimer = window.setTimeout(tick, intervalMs);
+      this.pollTimer = window.setTimeout(() => {
+        void tick();
+      }, intervalMs);
     };
-    this.pollTimer = window.setTimeout(tick, intervalMs);
+    this.pollTimer = window.setTimeout(() => {
+      void tick();
+    }, intervalMs);
   }
   onClose() {
     this.closed = true;
@@ -3726,20 +3814,20 @@ var PairingModal = class extends import_obsidian4.Modal {
     if (this.mode === "export") {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "\u5728\u7535\u8111\u7AEF\u5B8C\u6210 Google Drive \u6216\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u540E\uFF0C\u8BBE\u7F6E\u4E00\u4E2A\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\u5373\u53EF\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\uFF08AES-256-GCM \u52A0\u5BC6\uFF09\u3002\u5C06\u8BE5\u914D\u5BF9\u7801\u53D1\u9001\u5230\u624B\u673A\u5E76\u5728\u624B\u673A\u7AEF Obsidian \u7C98\u8D34\u5BFC\u5165\uFF0C\u5373\u53EF\u514D\u53BB\u5728\u624B\u673A\u4E0A\u7E41\u7410\u8F93\u5165\u5BC6\u94A5\u4E0E\u7F51\u9875\u6388\u6743\uFF01",
+        text: "\u5728\u7535\u8111\u7AEF\u5B8C\u6210 Google Drive \u6216\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u540E\uFF0C\u8BBE\u7F6E\u4E00\u4E2A\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\u5373\u53EF\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\uFF08AES-256-GCM \u52A0\u5BC6\uFF09\u3002\u5C06\u8BE5\u914D\u5BF9\u7801\u53D1\u9001\u5230\u624B\u673A\u5E76\u5728\u624B\u673A\u7AEF\u7C98\u8D34\u5BFC\u5165\uFF0C\u5373\u53EF\u514D\u53BB\u5728\u624B\u673A\u4E0A\u7E41\u7410\u8F93\u5165\u5BC6\u94A5\u4E0E\u7F51\u9875\u6388\u6743\uFF01",
         cls: "cvs-card-sub"
       });
       const pinInput = card.createEl("input", {
         type: "password",
         placeholder: "\u8BBE\u7F6E\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\uFF08\u81F3\u5C11 4 \u4F4D\uFF0C\u5982 8888\uFF09",
-        attr: { style: "width:100%;margin-top:10px;" }
+        cls: "cvs-full-input"
       });
       const outputArea = card.createEl("textarea", {
         placeholder: "\u70B9\u51FB\u4E0B\u65B9\u300C\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\u300D\u540E\u5C06\u5728\u6B64\u663E\u793A...",
+        cls: "cvs-mono-textarea",
         attr: {
           rows: "5",
-          readonly: "true",
-          style: "width:100%;margin-top:10px;font-family:var(--font-monospace);font-size:12px;"
+          readonly: "true"
         }
       });
       const actions = card.createDiv({ cls: "cvs-action-row" });
@@ -3772,15 +3860,13 @@ var PairingModal = class extends import_obsidian4.Modal {
       });
       const codeArea = card.createEl("textarea", {
         placeholder: "\u5728\u6B64\u7C98\u8D34 OCS-PAIR-V1:... \u914D\u5BF9\u7801",
-        attr: {
-          rows: "5",
-          style: "width:100%;margin-top:10px;font-family:var(--font-monospace);font-size:12px;"
-        }
+        cls: "cvs-mono-textarea",
+        attr: { rows: "5" }
       });
       const pinInput = card.createEl("input", {
         type: "password",
         placeholder: "\u8F93\u5165\u751F\u6210\u914D\u5BF9\u7801\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4",
-        attr: { style: "width:100%;margin-top:10px;" }
+        cls: "cvs-full-input"
       });
       const actions = card.createDiv({ cls: "cvs-action-row" });
       new import_obsidian4.ButtonComponent(actions).setButtonText("\u2705 \u89E3\u5BC6\u5E76\u5BFC\u5165\u914D\u7F6E").setCta().onClick(async () => {
@@ -3825,7 +3911,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     const header = contentEl.createDiv({ cls: "cvs-card-header" });
     header.createEl("h2", {
       text: "\u2601\uFE0F \u4E91\u7AEF\u540C\u6B65\u63A7\u5236\u4E2D\u5FC3",
-      attr: { style: "margin:0;" }
+      cls: "cvs-title-reset"
     });
     header.createSpan({
       text: provider.isAuthenticated() ? `\u5DF2\u6388\u6743: ${provider.displayName}` : `\u672A\u6388\u6743: ${provider.displayName}`,
@@ -3838,7 +3924,9 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     });
     const progWrap = topCard.createDiv({ cls: "cvs-progress-wrap" });
     this.progressBarEl = progWrap.createDiv({ cls: "cvs-progress-bar" });
-    this.progressBarEl.style.width = this.plugin.syncEngine.isSyncing() ? "50%" : "0%";
+    this.progressBarEl.setCssProps({
+      "--cvs-progress": this.plugin.syncEngine.isSyncing() ? "50%" : "0%"
+    });
     this.statusTextEl = topCard.createDiv({
       text: this.plugin.syncEngine.isSyncing() ? "\u{1F504} \u6B63\u5728\u540C\u6B65\u4E2D..." : "\u5C31\u7EEA\uFF1A\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5F00\u59CB\u53CC\u5411\u589E\u91CF\u540C\u6B65\u6216\u9884\u89C8\u53D8\u66F4",
       cls: "cvs-card-sub"
@@ -3857,7 +3945,9 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
         this.plannedPreview = actions;
         this.renderLogsSection();
       } catch (err) {
-        new import_obsidian4.Notice(`\u274C \u9884\u89C8\u5931\u8D25: ${err instanceof Error ? err.message : String(err)}`);
+        new import_obsidian4.Notice(
+          `\u274C \u9884\u89C8\u5931\u8D25: ${err instanceof Error ? err.message : String(err)}`
+        );
       }
     });
     new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F558} \u5386\u53F2\u4E0E\u6062\u590D").onClick(() => {
@@ -3868,21 +3958,33 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       new PairingModal(this.app, this.plugin, "export").open();
     });
     const advDetails = contentEl.createEl("details", { cls: "cvs-guide" });
-    advDetails.createEl("summary", { text: "\u9AD8\u7EA7\u64CD\u4F5C\uFF08\u5F3A\u5236\u8986\u76D6\u63A8\u9001 / \u5F3A\u5236\u62C9\u53D6 / \u6E05\u7A7A\u672C\u5730\u540C\u6B65\u7F13\u5B58\uFF09" });
-    const advRow = advDetails.createDiv({ cls: "cvs-action-row" });
-    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B06\uFE0F \u5F3A\u5236\u4EE5\u672C\u673A\u4E3A\u51C6\u63A8\u9001\u5230\u4E91\u7AEF").setWarning().onClick(async () => {
-      if (!confirm("\u786E\u8BA4\u4EE5\u5F53\u524D\u8BBE\u5907\u7684\u672C\u5730\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u4E91\u7AEF\u5417\uFF1F\uFF08\u4E91\u7AEF\u591A\u51FA\u7684\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\u6216\u5220\u9664\uFF09")) {
-        return;
-      }
-      await this.plugin.triggerSync("manual", "force-push");
-      this.renderLogsSection();
+    advDetails.createEl("summary", {
+      text: "\u9AD8\u7EA7\u64CD\u4F5C\uFF08\u5F3A\u5236\u8986\u76D6\u63A8\u9001 / \u5F3A\u5236\u62C9\u53D6 / \u6E05\u7A7A\u672C\u5730\u540C\u6B65\u7F13\u5B58\uFF09"
     });
-    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B07\uFE0F \u5F3A\u5236\u4EE5\u4E91\u7AEF\u4E3A\u51C6\u62C9\u53D6\u5230\u672C\u5730").setWarning().onClick(async () => {
-      if (!confirm("\u786E\u8BA4\u4EE5\u4E91\u7AEF\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u672C\u673A\u5417\uFF1F\uFF08\u672C\u673A\u672A\u4E0A\u4F20\u7684\u65B0\u6587\u4EF6\u5C06\u88AB\u79FB\u5165 .trash\uFF09")) {
-        return;
-      }
-      await this.plugin.triggerSync("manual", "force-pull");
-      this.renderLogsSection();
+    const advRow = advDetails.createDiv({ cls: "cvs-action-row" });
+    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B06\uFE0F \u5F3A\u5236\u4EE5\u672C\u673A\u4E3A\u51C6\u63A8\u9001\u5230\u4E91\u7AEF").setClass("mod-warning").onClick(() => {
+      new ConfirmActionModal(
+        this.app,
+        "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001\u5230\u4E91\u7AEF",
+        "\u786E\u8BA4\u4EE5\u5F53\u524D\u8BBE\u5907\u7684\u672C\u5730\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u4E91\u7AEF\u5417\uFF1F\uFF08\u4E91\u7AEF\u591A\u51FA\u7684\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\u6216\u5220\u9664\uFF09",
+        "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001",
+        async () => {
+          await this.plugin.triggerSync("manual", "force-push");
+          this.renderLogsSection();
+        }
+      ).open();
+    });
+    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B07\uFE0F \u5F3A\u5236\u4EE5\u4E91\u7AEF\u4E3A\u51C6\u62C9\u53D6\u5230\u672C\u5730").setClass("mod-warning").onClick(() => {
+      new ConfirmActionModal(
+        this.app,
+        "\u786E\u8BA4\u5F3A\u5236\u4ECE\u4E91\u7AEF\u62C9\u53D6",
+        "\u786E\u8BA4\u4EE5\u4E91\u7AEF\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u672C\u673A\u5417\uFF1F\uFF08\u672C\u673A\u672A\u4E0A\u4F20\u7684\u65B0\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\uFF09",
+        "\u786E\u8BA4\u5F3A\u5236\u62C9\u53D6",
+        async () => {
+          await this.plugin.triggerSync("manual", "force-pull");
+          this.renderLogsSection();
+        }
+      ).open();
     });
     new import_obsidian4.ButtonComponent(advRow).setButtonText("\u{1F9F9} \u91CD\u7F6E\u672C\u673A\u540C\u6B65\u57FA\u7EBF").onClick(async () => {
       this.plugin.stateDB.providerStates[provider.id] = {
@@ -3901,23 +4003,28 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       this.statusTextEl.setText(prog.message);
     }
     if (this.progressBarEl) {
+      let widthVal = "30%";
       if (prog.phase === "done") {
-        this.progressBarEl.style.width = "100%";
+        widthVal = "100%";
       } else if (prog.total > 0) {
-        const pct = Math.min(100, Math.round(prog.completed / prog.total * 100));
-        this.progressBarEl.style.width = `${pct}%`;
+        const pct = Math.min(
+          100,
+          Math.round(prog.completed / prog.total * 100)
+        );
+        widthVal = `${pct}%`;
       } else if (prog.phase === "idle") {
-        this.progressBarEl.style.width = "0%";
-      } else {
-        this.progressBarEl.style.width = "30%";
+        widthVal = "0%";
       }
+      this.progressBarEl.setCssProps({ "--cvs-progress": widthVal });
     }
   }
   renderLogsSection() {
     if (!this.logContainerEl) return;
     this.logContainerEl.empty();
     if (this.plannedPreview !== null) {
-      const titleRow = this.logContainerEl.createDiv({ cls: "cvs-card-header" });
+      const titleRow = this.logContainerEl.createDiv({
+        cls: "cvs-card-header"
+      });
       titleRow.createEl("h3", {
         text: `\u{1F50D} \u5F85\u540C\u6B65\u53D8\u66F4\u9884\u89C8 (${this.plannedPreview.length} \u9879)`,
         cls: "cvs-card-title"
@@ -3930,8 +4037,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       if (this.plannedPreview.length === 0) {
         list2.createDiv({
           text: "\u{1F389} \u672C\u5730\u4ED3\u5E93\u4E0E\u4E91\u7AEF\u5B8C\u5168\u4E00\u81F4\uFF0C\u65E0\u9700\u4EFB\u4F55\u4F20\u8F93\uFF01",
-          cls: "cvs-card-sub",
-          attr: { style: "padding:12px;text-align:center;" }
+          cls: "cvs-card-sub cvs-center-empty"
         });
         return;
       }
@@ -3940,15 +4046,16 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
         const left = row.createDiv();
         left.createSpan({
           text: this.actionLabel(item.type),
-          cls: `cvs-badge ${this.actionBadgeClass(item.type)}`,
-          attr: { style: "margin-right:6px;" }
+          cls: `cvs-badge cvs-mr-6 ${this.actionBadgeClass(item.type)}`
         });
         left.createSpan({ text: item.path, cls: "cvs-log-path" });
         row.createSpan({ text: item.reason, cls: "cvs-log-time" });
       }
       return;
     }
-    const logHeader = this.logContainerEl.createDiv({ cls: "cvs-card-header" });
+    const logHeader = this.logContainerEl.createDiv({
+      cls: "cvs-card-header"
+    });
     logHeader.createEl("h3", {
       text: `\u{1F4CB} \u6700\u8FD1\u540C\u6B65\u6D3B\u52A8\u65E5\u5FD7 (${this.plugin.stateDB.recentLogs.length})`,
       cls: "cvs-card-title"
@@ -3964,8 +4071,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     if (this.plugin.stateDB.recentLogs.length === 0) {
       list.createDiv({
         text: "\u6682\u65E0\u540C\u6B65\u8BB0\u5F55",
-        cls: "cvs-card-sub",
-        attr: { style: "padding:12px;text-align:center;" }
+        cls: "cvs-card-sub cvs-center-empty"
       });
       return;
     }
@@ -3974,15 +4080,13 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       const left = row.createDiv();
       left.createSpan({
         text: this.actionLabel(entry.action),
-        cls: `cvs-badge ${this.actionBadgeClass(entry.action)}`,
-        attr: { style: "margin-right:6px;" }
+        cls: `cvs-badge cvs-mr-6 ${this.actionBadgeClass(entry.action)}`
       });
       left.createSpan({ text: entry.path, cls: "cvs-log-path" });
       if (entry.detail) {
         left.createDiv({
           text: entry.detail,
-          cls: "cvs-card-sub",
-          attr: { style: "margin-top:2px;font-size:11.5px;" }
+          cls: "cvs-card-sub cvs-detail-text"
         });
       }
       row.createSpan({
@@ -4069,12 +4173,12 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       curBtn.onclick = () => {
         this.filterCurrentFileOnly = true;
         this.selectedItem = null;
-        this.loadSnapshots(targetPath);
+        void this.loadSnapshots(targetPath);
       };
       allBtn.onclick = () => {
         this.filterCurrentFileOnly = false;
         this.selectedItem = null;
-        this.loadSnapshots(void 0);
+        void this.loadSnapshots(void 0);
       };
     }
     await this.loadSnapshots(this.filterCurrentFileOnly ? targetPath : void 0);
@@ -4113,27 +4217,23 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
     if (this.items.length === 0) {
       bodyEl.createDiv({
         text: "\u6682\u65E0\u4E91\u7AEF\u5386\u53F2\u5FEB\u7167\u6216\u5DF2\u5220\u9664\u6587\u4EF6\u8BB0\u5F55\u3002",
-        cls: "cvs-card-sub",
-        attr: { style: "padding:16px;text-align:center;" }
+        cls: "cvs-card-sub cvs-center-empty"
       });
       return;
     }
     const listEl = bodyEl.createDiv({ cls: "cvs-log-list" });
     const previewContainer = bodyEl.createDiv();
     for (const item of this.items) {
-      const row = listEl.createDiv({ cls: "cvs-log-item" });
-      row.style.cursor = "pointer";
+      const row = listEl.createDiv({ cls: "cvs-log-item cvs-clickable-row" });
       const left = row.createDiv();
       left.createSpan({
         text: item.kind === "deleted" ? "\u{1F5D1}\uFE0F \u56DE\u6536\u7AD9" : "\u{1F552} \u5386\u53F2\u7248\u672C",
-        cls: `cvs-badge ${item.kind === "deleted" ? "cvs-badge-warn" : "cvs-badge-info"}`,
-        attr: { style: "margin-right:6px;" }
+        cls: `cvs-badge cvs-mr-6 ${item.kind === "deleted" ? "cvs-badge-warn" : "cvs-badge-info"}`
       });
       left.createSpan({ text: item.originalPath, cls: "cvs-log-path" });
       left.createDiv({
         text: `\u8BBE\u5907: ${item.device}  |  \u5927\u5C0F: ${formatBytes(item.size)}`,
-        cls: "cvs-card-sub",
-        attr: { style: "font-size:11.5px;" }
+        cls: "cvs-card-sub cvs-detail-text"
       });
       row.createSpan({
         text: new Date(item.timestamp).toLocaleString(),
@@ -4141,14 +4241,13 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       });
       row.onclick = () => {
         this.selectedItem = item;
-        this.renderItemPreview(previewContainer, item);
+        void this.renderItemPreview(previewContainer, item);
       };
     }
   }
   async renderItemPreview(container, item) {
     container.empty();
-    const card = container.createDiv({ cls: "cvs-card" });
-    card.style.marginTop = "12px";
+    const card = container.createDiv({ cls: "cvs-card cvs-mt-12" });
     card.createEl("h4", {
       text: `${item.originalPath} (${new Date(item.timestamp).toLocaleString()})`,
       cls: "cvs-card-title"
@@ -4225,11 +4324,13 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
+    const configDirLabel = this.app.vault.configDir;
+    new import_obsidian5.Setting(containerEl).setName("Cloud Vault Sync").setHeading();
     const hero = containerEl.createDiv({ cls: "cvs-card" });
     const heroHeader = hero.createDiv({ cls: "cvs-card-header" });
-    heroHeader.createEl("h2", {
-      text: "\u2601\uFE0F Cloud Vault Sync (Google Drive & \u767E\u5EA6\u7F51\u76D8)",
-      attr: { style: "margin:0;" }
+    heroHeader.createDiv({
+      text: "Google Drive & \u767E\u5EA6\u7F51\u76D8\u8DE8\u5E73\u53F0\u53CC\u5411\u540C\u6B65",
+      cls: "cvs-card-title"
     });
     const activeProv = this.plugin.getActiveProvider();
     heroHeader.createSpan({
@@ -4237,7 +4338,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       cls: `cvs-badge ${activeProv.isAuthenticated() ? "cvs-badge-ok" : "cvs-badge-warn"}`
     });
     hero.createDiv({
-      text: "\u652F\u6301\u684C\u9762\u7AEF (Windows/macOS/Linux) \u4E0E\u624B\u673A\u7AEF (iOS/Android) \u53CC\u5411\u589E\u91CF\u540C\u6B65\u3001\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u3001\u7AEF\u5230\u7AEF AES-256-GCM \u52A0\u5BC6\u3001.obsidian \u914D\u7F6E\u540C\u6B65\u4E0E\u5386\u53F2\u7248\u672C\u6062\u590D\u3002",
+      text: `\u652F\u6301\u684C\u9762\u7AEF (Windows/macOS/Linux) \u4E0E\u624B\u673A\u7AEF (iOS/Android) \u53CC\u5411\u589E\u91CF\u540C\u6B65\u3001\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u3001\u7AEF\u5230\u7AEF AES-256-GCM \u52A0\u5BC6\u3001${configDirLabel} \u914D\u7F6E\u540C\u6B65\u4E0E\u5386\u53F2\u7248\u672C\u6062\u590D\u3002`,
       cls: "cvs-card-sub"
     });
     const quickRow = hero.createDiv({ cls: "cvs-action-row" });
@@ -4258,7 +4359,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     new import_obsidian5.ButtonComponent(quickRow).setButtonText("\u{1F558} \u5386\u53F2\u7248\u672C\u4E0E\u8BEF\u5220\u6062\u590D").onClick(() => {
       new VersionHistoryModal(this.app, this.plugin).open();
     });
-    containerEl.createEl("h3", { text: "1. \u4E91\u5B58\u50A8\u670D\u52A1\u5546\u4E0E\u8D26\u53F7\u6388\u6743" });
+    new import_obsidian5.Setting(containerEl).setName("1. \u4E91\u5B58\u50A8\u670D\u52A1\u5546\u4E0E\u8D26\u53F7\u6388\u6743").setHeading();
     const tabs = containerEl.createDiv({ cls: "cvs-provider-tabs" });
     const gdBtn = tabs.createEl("button", {
       text: "\u{1F310} Google Drive \u5B98\u65B9 API",
@@ -4283,7 +4384,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     } else {
       this.renderBaiduNetdiskSection(containerEl);
     }
-    containerEl.createEl("h3", { text: "2. \u540C\u6B65\u6A21\u5F0F\u3001\u81EA\u52A8\u540C\u6B65\u4E0E\u51B2\u7A81\u5904\u7406" });
+    new import_obsidian5.Setting(containerEl).setName("2. \u540C\u6B65\u6A21\u5F0F\u3001\u81EA\u52A8\u540C\u6B65\u4E0E\u51B2\u7A81\u5904\u7406").setHeading();
     const syncCard = containerEl.createDiv({ cls: "cvs-card" });
     new import_obsidian5.Setting(syncCard).setName("\u672C\u8BBE\u5907\u663E\u793A\u540D\u79F0").setDesc(
       `\u7559\u7A7A\u5219\u81EA\u52A8\u8BC6\u522B\u4E3A "${this.plugin.syncEngine.getEffectiveDeviceName()}"\uFF0C\u7528\u4E8E\u6807\u8BB0\u5386\u53F2\u7248\u672C\u548C\u51B2\u7A81\u526F\u672C\u6765\u6E90\u3002`
@@ -4294,7 +4395,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       })
     );
     new import_obsidian5.Setting(syncCard).setName("\u540C\u6B65\u65B9\u5411").setDesc("\u6807\u51C6\u591A\u7AEF\u534F\u4F5C\u8BF7\u4FDD\u6301\u300C\u53CC\u5411\u589E\u91CF\u540C\u6B65\u300D\u3002").addDropdown(
-      (d) => d.addOption("bidirectional", "\u53CC\u5411\u589E\u91CF\u540C\u6B65\uFF08\u540C Obsidian Sync\uFF0C\u63A8\u8350\uFF09").addOption("push-only", "\u4EC5\u5355\u5411\u4E0A\u4F20\uFF08\u672C\u673A \u2192 \u4E91\u7AEF\uFF09").addOption("pull-only", "\u4EC5\u5355\u5411\u62C9\u53D6\uFF08\u4E91\u7AEF \u2192 \u672C\u673A\uFF09").setValue(this.plugin.settings.syncDirection).onChange(async (v) => {
+      (d) => d.addOption("bidirectional", "\u53CC\u5411\u589E\u91CF\u540C\u6B65\uFF08\u63A8\u8350\uFF09").addOption("push-only", "\u4EC5\u5355\u5411\u4E0A\u4F20\uFF08\u672C\u673A \u2192 \u4E91\u7AEF\uFF09").addOption("pull-only", "\u4EC5\u5355\u5411\u62C9\u53D6\uFF08\u4E91\u7AEF \u2192 \u672C\u673A\uFF09").setValue(this.plugin.settings.syncDirection).onChange(async (v) => {
         this.plugin.settings.syncDirection = v;
         await this.plugin.saveSettings();
       })
@@ -4307,7 +4408,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(syncCard).setName("\u542F\u52A8 Obsidian \u65F6\u81EA\u52A8\u540C\u6B65").setDesc("\u6253\u5F00\u8F6F\u4EF6\u6216\u624B\u673A App \u5C31\u7EEA\u540E\u81EA\u52A8\u62C9\u53D6\u6700\u65B0\u4E91\u7AEF\u53D8\u66F4\u3002").addToggle(
+    new import_obsidian5.Setting(syncCard).setName("\u542F\u52A8\u65F6\u81EA\u52A8\u540C\u6B65").setDesc("\u6253\u5F00\u8F6F\u4EF6\u6216\u624B\u673A App \u5C31\u7EEA\u540E\u81EA\u52A8\u62C9\u53D6\u6700\u65B0\u4E91\u7AEF\u53D8\u66F4\u3002").addToggle(
       (tg) => tg.setValue(this.plugin.settings.autoSync.syncOnStartup).onChange(async (v) => {
         this.plugin.settings.autoSync.syncOnStartup = v;
         await this.plugin.saveSettings();
@@ -4327,12 +4428,12 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       })
     );
     new import_obsidian5.Setting(syncCard).setName("\u7F16\u8F91\u9632\u6296\u7B49\u5F85\u65F6\u95F4\uFF08\u79D2\uFF09").setDesc("\u4FEE\u6539\u6587\u4EF6\u540E\u9759\u7F6E\u591A\u5C11\u79D2\u89E6\u53D1\u540C\u6B65\uFF08\u5EFA\u8BAE 8 ~ 30 \u79D2\uFF09\u3002").addSlider(
-      (s) => s.setLimits(5, 60, 5).setValue(this.plugin.settings.autoSync.debounceSeconds).setDynamicTooltip().onChange(async (v) => {
+      (s) => s.setLimits(5, 60, 5).setValue(this.plugin.settings.autoSync.debounceSeconds).onChange(async (v) => {
         this.plugin.settings.autoSync.debounceSeconds = v;
         await this.plugin.saveSettings();
       })
     );
-    containerEl.createEl("h3", { text: "3. \u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE - AES-256-GCM)" });
+    new import_obsidian5.Setting(containerEl).setName("3. \u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE - AES-256-GCM)").setHeading();
     const e2eeCard = containerEl.createDiv({ cls: "cvs-card" });
     new import_obsidian5.Setting(e2eeCard).setName("\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\u540C\u6B65").setDesc(
       "\u5F00\u542F\u540E\u6240\u6709\u7B14\u8BB0\u4E0E\u9644\u4EF6\u5728\u672C\u673A\u4F7F\u7528 PBKDF2 + AES-256-GCM \u52A0\u5BC6\u540E\u518D\u4E0A\u4F20\u4E91\u7AEF\u3002\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8\u65F6\u5F3A\u70C8\u5EFA\u8BAE\u5F00\u542F\uFF0C\u65E2\u4FDD\u62A4\u9690\u79C1\u53C8\u53EF\u907F\u514D\u7F51\u76D8\u5185\u5BB9\u5BA1\u67E5\u8BEF\u62E6\uFF01"
@@ -4351,9 +4452,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    containerEl.createEl("h3", {
-      text: "4. \u9009\u62E9\u6027\u540C\u6B65\u4E0E\u4ED3\u5E93\u914D\u7F6E (.obsidian) \u540C\u6B65"
-    });
+    new import_obsidian5.Setting(containerEl).setName(`4. \u9009\u62E9\u6027\u540C\u6B65\u4E0E\u4ED3\u5E93\u914D\u7F6E (${configDirLabel}) \u540C\u6B65`).setHeading();
     const selCard = containerEl.createDiv({ cls: "cvs-card" });
     new import_obsidian5.Setting(selCard).setName("\u6392\u9664\u6587\u4EF6\u5939").setDesc("\u6BCF\u884C\u6216\u7528\u9017\u53F7\u5206\u9694\u4E00\u4E2A\u76F8\u5BF9\u8DEF\u5F84\uFF08\u4F8B\u5982\uFF1AArchive, Private/Drafts\uFF09\u3002").addTextArea(
       (ta) => ta.setPlaceholder(".git\nnode_modules\n.trash").setValue(this.plugin.settings.selective.excludedFolders.join("\n")).onChange(async (v) => {
@@ -4400,7 +4499,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(selCard).setName("\u2699\uFE0F \u540C\u6B65 .obsidian \u4ED3\u5E93\u914D\u7F6E\uFF08\u4E3B\u9898\u3001\u5FEB\u6377\u952E\u3001\u63D2\u4EF6\uFF09").setDesc(
+    new import_obsidian5.Setting(selCard).setName(`\u2699\uFE0F \u540C\u6B65 ${configDirLabel} \u4ED3\u5E93\u914D\u7F6E\uFF08\u4E3B\u9898\u3001\u5FEB\u6377\u952E\u3001\u63D2\u4EF6\uFF09`).setDesc(
       "\u5DF2\u81EA\u52A8\u6392\u9664\u672C\u63D2\u4EF6\u672C\u5730\u6388\u6743\u51ED\u8BC1\u4E0E\u5404\u8BBE\u5907\u72EC\u7ACB\u7684\u7A97\u53E3\u5E03\u5C40 (workspace.json / workspace-mobile.json)\uFF0C\u786E\u4FDD\u7535\u8111\u7AEF\u548C\u624B\u673A\u7AEF\u4E92\u4E0D\u5E72\u6270\u3002"
     ).addToggle(
       (tg) => tg.setValue(this.plugin.settings.selective.syncObsidianConfig).onChange(async (v) => {
@@ -4435,16 +4534,18 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         })
       );
     }
-    containerEl.createEl("h3", { text: "5. \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6062\u590D" });
+    new import_obsidian5.Setting(containerEl).setName("5. \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6062\u590D").setHeading();
     const histCard = containerEl.createDiv({ cls: "cvs-card" });
-    new import_obsidian5.Setting(histCard).setName("\u4FDD\u7559\u6587\u4EF6\u4FEE\u6539\u5386\u53F2\u5FEB\u7167").setDesc("\u8986\u76D6\u66F4\u65B0\u6587\u4EF6\u524D\u81EA\u52A8\u5728\u4E91\u7AEF .cloud-sync/history \u4E2D\u5F52\u6863\u65E7\u7248\u672C\uFF0C\u652F\u6301\u968F\u65F6\u9884\u89C8\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002").addToggle(
+    new import_obsidian5.Setting(histCard).setName("\u4FDD\u7559\u6587\u4EF6\u4FEE\u6539\u5386\u53F2\u5FEB\u7167").setDesc(
+      "\u8986\u76D6\u66F4\u65B0\u6587\u4EF6\u524D\u81EA\u52A8\u5728\u4E91\u7AEF .cloud-sync/history \u4E2D\u5F52\u6863\u65E7\u7248\u672C\uFF0C\u652F\u6301\u968F\u65F6\u9884\u89C8\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002"
+    ).addToggle(
       (tg) => tg.setValue(this.plugin.settings.versionHistory.enabled).onChange(async (v) => {
         this.plugin.settings.versionHistory.enabled = v;
         await this.plugin.saveSettings();
       })
     );
     new import_obsidian5.Setting(histCard).setName("\u5355\u6587\u4EF6\u6700\u591A\u4FDD\u7559\u5386\u53F2\u7248\u672C\u6570").addSlider(
-      (s) => s.setLimits(1, 20, 1).setValue(this.plugin.settings.versionHistory.maxVersionsPerFile).setDynamicTooltip().onChange(async (v) => {
+      (s) => s.setLimits(1, 20, 1).setValue(this.plugin.settings.versionHistory.maxVersionsPerFile).onChange(async (v) => {
         this.plugin.settings.versionHistory.maxVersionsPerFile = v;
         await this.plugin.saveSettings();
       })
@@ -4483,8 +4584,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     if (gd.userEmail) {
       card.createDiv({
         text: `\u{1F464} \u5F53\u524D\u5DF2\u7ED1\u5B9A Google \u8D26\u53F7\uFF1A${gd.userEmail}`,
-        cls: "cvs-badge cvs-badge-ok",
-        attr: { style: "margin-bottom:10px;" }
+        cls: "cvs-badge cvs-badge-ok cvs-mb-10"
       });
     }
     new import_obsidian5.Setting(card).setName("Google OAuth Client ID").addText(
@@ -4580,7 +4680,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     const pastedInput = manualDetails.createEl("input", {
       type: "text",
       placeholder: "\u5728\u6B64\u7C98\u8D34\u91CD\u5B9A\u5411\u540E\u7684\u5B8C\u6574 http://127.0.0.1/?code=... \u7F51\u5740\u6216 code \u503C",
-      attr: { style: "width:100%;margin-top:8px;" }
+      cls: "cvs-input-mt-8"
     });
     new import_obsidian5.ButtonComponent(manualRow).setButtonText("1. \u6253\u5F00 Google \u6388\u6743\u9875\u9762").onClick(async () => {
       try {
@@ -4624,8 +4724,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     if (bd.userName) {
       card.createDiv({
         text: `\u{1F464} \u5F53\u524D\u5DF2\u7ED1\u5B9A\u767E\u5EA6\u7F51\u76D8\u8D26\u53F7\uFF1A${bd.userName}  |  \u4E91\u7AEF\u8DEF\u5F84\uFF1A${bdProvider.getRemoteBasePath()}`,
-        cls: "cvs-badge cvs-badge-ok",
-        attr: { style: "margin-bottom:10px;" }
+        cls: "cvs-badge cvs-badge-ok cvs-mb-10"
       });
     }
     new import_obsidian5.Setting(card).setName("\u767E\u5EA6\u7F51\u76D8 AppKey (Client ID)").addText(
@@ -4705,7 +4804,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     const oobInput = oobDetails.createEl("input", {
       type: "text",
       placeholder: "\u5728\u6B64\u7C98\u8D34\u7F51\u9875\u4E0A\u663E\u793A\u7684\u767E\u5EA6\u6388\u6743\u7801 (Authorization Code)",
-      attr: { style: "width:100%;margin-top:8px;" }
+      cls: "cvs-input-mt-8"
     });
     new import_obsidian5.ButtonComponent(oobRow).setButtonText("1. \u6253\u5F00\u767E\u5EA6 OOB \u6388\u6743\u7F51\u9875").onClick(() => {
       try {
@@ -5030,21 +5129,37 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
   // Settings & Separate Per-Device SyncStateDB Persistence
   // ===========================================================================
   async loadSettings() {
-    const saved = await this.loadData() || {};
+    const rawSaved = await this.loadData();
+    const saved = rawSaved && typeof rawSaved === "object" ? rawSaved : {};
     this.settings = {
       ...DEFAULT_SETTINGS,
       ...saved,
-      googleDrive: { ...DEFAULT_SETTINGS.googleDrive, ...saved.googleDrive || {} },
-      baiduNetdisk: { ...DEFAULT_SETTINGS.baiduNetdisk, ...saved.baiduNetdisk || {} },
-      encryption: { ...DEFAULT_SETTINGS.encryption, ...saved.encryption || {} },
-      selective: { ...DEFAULT_SETTINGS.selective, ...saved.selective || {} },
-      autoSync: { ...DEFAULT_SETTINGS.autoSync, ...saved.autoSync || {} },
+      googleDrive: {
+        ...DEFAULT_SETTINGS.googleDrive,
+        ...saved.googleDrive ?? {}
+      },
+      baiduNetdisk: {
+        ...DEFAULT_SETTINGS.baiduNetdisk,
+        ...saved.baiduNetdisk ?? {}
+      },
+      encryption: {
+        ...DEFAULT_SETTINGS.encryption,
+        ...saved.encryption ?? {}
+      },
+      selective: {
+        ...DEFAULT_SETTINGS.selective,
+        ...saved.selective ?? {}
+      },
+      autoSync: {
+        ...DEFAULT_SETTINGS.autoSync,
+        ...saved.autoSync ?? {}
+      },
       versionHistory: {
         ...DEFAULT_SETTINGS.versionHistory,
-        ...saved.versionHistory || {}
+        ...saved.versionHistory ?? {}
       }
     };
-    if (!saved?.baiduNetdisk?.vaultSubfolder && this.app?.vault?.getName) {
+    if (!saved.baiduNetdisk?.vaultSubfolder && this.app?.vault?.getName) {
       const vName = this.app.vault.getName().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, "_");
       if (vName) {
         this.settings.baiduNetdisk.vaultSubfolder = vName;

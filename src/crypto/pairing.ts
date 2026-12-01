@@ -36,7 +36,7 @@ export async function exportPairingCode(
   }
 
   const salt = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(salt);
+  window.crypto.getRandomValues(salt);
   const saltBase64 = bytesToBase64(salt);
 
   const payload: PairingPayload = {

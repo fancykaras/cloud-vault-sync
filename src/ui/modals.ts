@@ -6,6 +6,45 @@ import { isMergeableTextPath } from "../sync/filter";
 import { PlannedSyncAction, RemoteHistoryItem, SyncProgress } from "../types";
 
 // ============================================================================
+// 0. Native Obsidian Confirmation Modal (avoids window.confirm)
+// ============================================================================
+class ConfirmActionModal extends Modal {
+  constructor(
+    app: App,
+    private titleText: string,
+    private messageText: string,
+    private confirmLabel: string,
+    private onConfirm: () => Promise<void> | void
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl("h2", { text: this.titleText });
+    contentEl.createEl("p", { text: this.messageText, cls: "cvs-card-sub" });
+
+    const row = contentEl.createDiv({ cls: "cvs-action-row" });
+    new ButtonComponent(row)
+      .setButtonText("取消")
+      .onClick(() => this.close());
+
+    new ButtonComponent(row)
+      .setButtonText(this.confirmLabel)
+      .setClass("mod-warning")
+      .onClick(async () => {
+        this.close();
+        await this.onConfirm();
+      });
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+// ============================================================================
 // 1. Interactive OAuth Device Code Modal (Baidu QR/Code & Google Device Code)
 // ============================================================================
 export class DeviceAuthModal extends Modal {
@@ -40,9 +79,9 @@ export class DeviceAuthModal extends Modal {
           alt: "扫码授权二维码",
         },
       });
-      qrWrap.createEl("span", {
+      qrWrap.createSpan({
         text: "使用百度网盘 App 扫码直接授权",
-        attr: { style: "color:#333;font-size:12px;font-weight:600;" },
+        cls: "cvs-qr-caption",
       });
     }
 
@@ -53,11 +92,7 @@ export class DeviceAuthModal extends Modal {
     });
     codeCard.createDiv({
       text: this.session.userCode,
-      cls: "cvs-code-box",
-      attr: {
-        style:
-          "font-size:20px;font-weight:700;text-align:center;letter-spacing:2px;",
-      },
+      cls: "cvs-code-box cvs-user-code",
     });
 
     const btnRow = codeCard.createDiv({ cls: "cvs-action-row" });
@@ -77,8 +112,7 @@ export class DeviceAuthModal extends Modal {
 
     const statusEl = contentEl.createDiv({
       text: "⏳ 正在等待您在浏览器或手机 App 中确认授权...",
-      cls: "cvs-card-sub",
-      attr: { style: "margin-top:12px;font-weight:600;" },
+      cls: "cvs-card-sub cvs-status-strong",
     });
 
     const intervalMs = Math.max(4, this.session.intervalSec || 5) * 1000;
@@ -108,10 +142,14 @@ export class DeviceAuthModal extends Modal {
         return;
       }
 
-      this.pollTimer = window.setTimeout(tick, intervalMs);
+      this.pollTimer = window.setTimeout(() => {
+        void tick();
+      }, intervalMs);
     };
 
-    this.pollTimer = window.setTimeout(tick, intervalMs);
+    this.pollTimer = window.setTimeout(() => {
+      void tick();
+    }, intervalMs);
   }
 
   onClose(): void {
@@ -171,23 +209,22 @@ export class PairingModal extends Modal {
     if (this.mode === "export") {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "在电脑端完成 Google Drive 或百度网盘授权后，设置一个临时保护口令即可生成加密配对码（AES-256-GCM 加密）。将该配对码发送到手机并在手机端 Obsidian 粘贴导入，即可免去在手机上繁琐输入密钥与网页授权！",
+        text: "在电脑端完成 Google Drive 或百度网盘授权后，设置一个临时保护口令即可生成加密配对码（AES-256-GCM 加密）。将该配对码发送到手机并在手机端粘贴导入，即可免去在手机上繁琐输入密钥与网页授权！",
         cls: "cvs-card-sub",
       });
 
       const pinInput = card.createEl("input", {
         type: "password",
         placeholder: "设置临时保护口令（至少 4 位，如 8888）",
-        attr: { style: "width:100%;margin-top:10px;" },
+        cls: "cvs-full-input",
       });
 
       const outputArea = card.createEl("textarea", {
         placeholder: "点击下方「生成加密配对码」后将在此显示...",
+        cls: "cvs-mono-textarea",
         attr: {
           rows: "5",
           readonly: "true",
-          style:
-            "width:100%;margin-top:10px;font-family:var(--font-monospace);font-size:12px;",
         },
       });
 
@@ -228,17 +265,14 @@ export class PairingModal extends Modal {
 
       const codeArea = card.createEl("textarea", {
         placeholder: "在此粘贴 OCS-PAIR-V1:... 配对码",
-        attr: {
-          rows: "5",
-          style:
-            "width:100%;margin-top:10px;font-family:var(--font-monospace);font-size:12px;",
-        },
+        cls: "cvs-mono-textarea",
+        attr: { rows: "5" },
       });
 
       const pinInput = card.createEl("input", {
         type: "password",
         placeholder: "输入生成配对码时设置的保护口令",
-        attr: { style: "width:100%;margin-top:10px;" },
+        cls: "cvs-full-input",
       });
 
       const actions = card.createDiv({ cls: "cvs-action-row" });
@@ -303,7 +337,7 @@ export class SyncDashboardModal extends Modal {
     const header = contentEl.createDiv({ cls: "cvs-card-header" });
     header.createEl("h2", {
       text: "☁️ 云端同步控制中心",
-      attr: { style: "margin:0;" },
+      cls: "cvs-title-reset",
     });
     header.createSpan({
       text: provider.isAuthenticated()
@@ -314,7 +348,6 @@ export class SyncDashboardModal extends Modal {
       }`,
     });
 
-    // Status & Progress Card
     const topCard = contentEl.createDiv({ cls: "cvs-card" });
     topCard.createDiv({
       text: `当前设备：${this.plugin.syncEngine.getEffectiveDeviceName()}  |  上次同步：${lastSyncStr}  |  加密：${
@@ -325,9 +358,9 @@ export class SyncDashboardModal extends Modal {
 
     const progWrap = topCard.createDiv({ cls: "cvs-progress-wrap" });
     this.progressBarEl = progWrap.createDiv({ cls: "cvs-progress-bar" });
-    this.progressBarEl.style.width = this.plugin.syncEngine.isSyncing()
-      ? "50%"
-      : "0%";
+    this.progressBarEl.setCssProps({
+      "--cvs-progress": this.plugin.syncEngine.isSyncing() ? "50%" : "0%",
+    });
 
     this.statusTextEl = topCard.createDiv({
       text: this.plugin.syncEngine.isSyncing()
@@ -357,7 +390,9 @@ export class SyncDashboardModal extends Modal {
           this.plannedPreview = actions;
           this.renderLogsSection();
         } catch (err) {
-          new Notice(`❌ 预览失败: ${err instanceof Error ? err.message : String(err)}`);
+          new Notice(
+            `❌ 预览失败: ${err instanceof Error ? err.message : String(err)}`
+          );
         }
       });
 
@@ -376,29 +411,41 @@ export class SyncDashboardModal extends Modal {
 
     // Advanced Force Push / Pull Row
     const advDetails = contentEl.createEl("details", { cls: "cvs-guide" });
-    advDetails.createEl("summary", { text: "高级操作（强制覆盖推送 / 强制拉取 / 清空本地同步缓存）" });
+    advDetails.createEl("summary", {
+      text: "高级操作（强制覆盖推送 / 强制拉取 / 清空本地同步缓存）",
+    });
     const advRow = advDetails.createDiv({ cls: "cvs-action-row" });
 
     new ButtonComponent(advRow)
       .setButtonText("⬆️ 强制以本机为准推送到云端")
-      .setWarning()
-      .onClick(async () => {
-        if (!confirm("确认以当前设备的本地文件为准强制覆盖云端吗？（云端多出的文件将被移入回收站或删除）")) {
-          return;
-        }
-        await this.plugin.triggerSync("manual", "force-push");
-        this.renderLogsSection();
+      .setClass("mod-warning")
+      .onClick(() => {
+        new ConfirmActionModal(
+          this.app,
+          "确认强制推送到云端",
+          "确认以当前设备的本地文件为准强制覆盖云端吗？（云端多出的文件将被移入回收站或删除）",
+          "确认强制推送",
+          async () => {
+            await this.plugin.triggerSync("manual", "force-push");
+            this.renderLogsSection();
+          }
+        ).open();
       });
 
     new ButtonComponent(advRow)
       .setButtonText("⬇️ 强制以云端为准拉取到本地")
-      .setWarning()
-      .onClick(async () => {
-        if (!confirm("确认以云端文件为准强制覆盖本机吗？（本机未上传的新文件将被移入 .trash）")) {
-          return;
-        }
-        await this.plugin.triggerSync("manual", "force-pull");
-        this.renderLogsSection();
+      .setClass("mod-warning")
+      .onClick(() => {
+        new ConfirmActionModal(
+          this.app,
+          "确认强制从云端拉取",
+          "确认以云端文件为准强制覆盖本机吗？（本机未上传的新文件将被移入回收站）",
+          "确认强制拉取",
+          async () => {
+            await this.plugin.triggerSync("manual", "force-pull");
+            this.renderLogsSection();
+          }
+        ).open();
       });
 
     new ButtonComponent(advRow)
@@ -413,7 +460,6 @@ export class SyncDashboardModal extends Modal {
         this.render();
       });
 
-    // Activity Log / Preview List
     this.logContainerEl = contentEl.createDiv();
     this.renderLogsSection();
   }
@@ -423,16 +469,19 @@ export class SyncDashboardModal extends Modal {
       this.statusTextEl.setText(prog.message);
     }
     if (this.progressBarEl) {
+      let widthVal = "30%";
       if (prog.phase === "done") {
-        this.progressBarEl.style.width = "100%";
+        widthVal = "100%";
       } else if (prog.total > 0) {
-        const pct = Math.min(100, Math.round((prog.completed / prog.total) * 100));
-        this.progressBarEl.style.width = `${pct}%`;
+        const pct = Math.min(
+          100,
+          Math.round((prog.completed / prog.total) * 100)
+        );
+        widthVal = `${pct}%`;
       } else if (prog.phase === "idle") {
-        this.progressBarEl.style.width = "0%";
-      } else {
-        this.progressBarEl.style.width = "30%";
+        widthVal = "0%";
       }
+      this.progressBarEl.setCssProps({ "--cvs-progress": widthVal });
     }
   }
 
@@ -441,7 +490,9 @@ export class SyncDashboardModal extends Modal {
     this.logContainerEl.empty();
 
     if (this.plannedPreview !== null) {
-      const titleRow = this.logContainerEl.createDiv({ cls: "cvs-card-header" });
+      const titleRow = this.logContainerEl.createDiv({
+        cls: "cvs-card-header",
+      });
       titleRow.createEl("h3", {
         text: `🔍 待同步变更预览 (${this.plannedPreview.length} 项)`,
         cls: "cvs-card-title",
@@ -457,8 +508,7 @@ export class SyncDashboardModal extends Modal {
       if (this.plannedPreview.length === 0) {
         list.createDiv({
           text: "🎉 本地仓库与云端完全一致，无需任何传输！",
-          cls: "cvs-card-sub",
-          attr: { style: "padding:12px;text-align:center;" },
+          cls: "cvs-card-sub cvs-center-empty",
         });
         return;
       }
@@ -468,8 +518,7 @@ export class SyncDashboardModal extends Modal {
         const left = row.createDiv();
         left.createSpan({
           text: this.actionLabel(item.type),
-          cls: `cvs-badge ${this.actionBadgeClass(item.type)}`,
-          attr: { style: "margin-right:6px;" },
+          cls: `cvs-badge cvs-mr-6 ${this.actionBadgeClass(item.type)}`,
         });
         left.createSpan({ text: item.path, cls: "cvs-log-path" });
         row.createSpan({ text: item.reason, cls: "cvs-log-time" });
@@ -477,7 +526,9 @@ export class SyncDashboardModal extends Modal {
       return;
     }
 
-    const logHeader = this.logContainerEl.createDiv({ cls: "cvs-card-header" });
+    const logHeader = this.logContainerEl.createDiv({
+      cls: "cvs-card-header",
+    });
     logHeader.createEl("h3", {
       text: `📋 最近同步活动日志 (${this.plugin.stateDB.recentLogs.length})`,
       cls: "cvs-card-title",
@@ -496,8 +547,7 @@ export class SyncDashboardModal extends Modal {
     if (this.plugin.stateDB.recentLogs.length === 0) {
       list.createDiv({
         text: "暂无同步记录",
-        cls: "cvs-card-sub",
-        attr: { style: "padding:12px;text-align:center;" },
+        cls: "cvs-card-sub cvs-center-empty",
       });
       return;
     }
@@ -507,15 +557,13 @@ export class SyncDashboardModal extends Modal {
       const left = row.createDiv();
       left.createSpan({
         text: this.actionLabel(entry.action),
-        cls: `cvs-badge ${this.actionBadgeClass(entry.action)}`,
-        attr: { style: "margin-right:6px;" },
+        cls: `cvs-badge cvs-mr-6 ${this.actionBadgeClass(entry.action)}`,
       });
       left.createSpan({ text: entry.path, cls: "cvs-log-path" });
       if (entry.detail) {
         left.createDiv({
           text: entry.detail,
-          cls: "cvs-card-sub",
-          attr: { style: "margin-top:2px;font-size:11.5px;" },
+          cls: "cvs-card-sub cvs-detail-text",
         });
       }
       row.createSpan({
@@ -576,7 +624,7 @@ export class SyncDashboardModal extends Modal {
 }
 
 // ============================================================================
-// 4. Version History & Deleted File Trash Recovery Modal (Obsidian Sync Parity!)
+// 4. Version History & Deleted File Trash Recovery Modal
 // ============================================================================
 export class VersionHistoryModal extends Modal {
   private filterCurrentFileOnly = false;
@@ -616,12 +664,12 @@ export class VersionHistoryModal extends Modal {
       curBtn.onclick = () => {
         this.filterCurrentFileOnly = true;
         this.selectedItem = null;
-        this.loadSnapshots(targetPath);
+        void this.loadSnapshots(targetPath);
       };
       allBtn.onclick = () => {
         this.filterCurrentFileOnly = false;
         this.selectedItem = null;
-        this.loadSnapshots(undefined);
+        void this.loadSnapshots(undefined);
       };
     }
 
@@ -630,7 +678,7 @@ export class VersionHistoryModal extends Modal {
 
   private async loadSnapshots(filterPath?: string): Promise<void> {
     const { contentEl } = this;
-    let bodyEl = contentEl.querySelector(".cvs-history-body") as HTMLElement;
+    let bodyEl = contentEl.querySelector<HTMLElement>(".cvs-history-body");
     if (!bodyEl) {
       bodyEl = contentEl.createDiv({ cls: "cvs-history-body" });
     }
@@ -666,8 +714,7 @@ export class VersionHistoryModal extends Modal {
     if (this.items.length === 0) {
       bodyEl.createDiv({
         text: "暂无云端历史快照或已删除文件记录。",
-        cls: "cvs-card-sub",
-        attr: { style: "padding:16px;text-align:center;" },
+        cls: "cvs-card-sub cvs-center-empty",
       });
       return;
     }
@@ -676,22 +723,19 @@ export class VersionHistoryModal extends Modal {
     const previewContainer = bodyEl.createDiv();
 
     for (const item of this.items) {
-      const row = listEl.createDiv({ cls: "cvs-log-item" });
-      row.style.cursor = "pointer";
+      const row = listEl.createDiv({ cls: "cvs-log-item cvs-clickable-row" });
 
       const left = row.createDiv();
       left.createSpan({
         text: item.kind === "deleted" ? "🗑️ 回收站" : "🕒 历史版本",
-        cls: `cvs-badge ${
+        cls: `cvs-badge cvs-mr-6 ${
           item.kind === "deleted" ? "cvs-badge-warn" : "cvs-badge-info"
         }`,
-        attr: { style: "margin-right:6px;" },
       });
       left.createSpan({ text: item.originalPath, cls: "cvs-log-path" });
       left.createDiv({
         text: `设备: ${item.device}  |  大小: ${formatBytes(item.size)}`,
-        cls: "cvs-card-sub",
-        attr: { style: "font-size:11.5px;" },
+        cls: "cvs-card-sub cvs-detail-text",
       });
 
       row.createSpan({
@@ -701,7 +745,7 @@ export class VersionHistoryModal extends Modal {
 
       row.onclick = () => {
         this.selectedItem = item;
-        this.renderItemPreview(previewContainer, item);
+        void this.renderItemPreview(previewContainer, item);
       };
     }
   }
@@ -711,8 +755,7 @@ export class VersionHistoryModal extends Modal {
     item: RemoteHistoryItem
   ): Promise<void> {
     container.empty();
-    const card = container.createDiv({ cls: "cvs-card" });
-    card.style.marginTop = "12px";
+    const card = container.createDiv({ cls: "cvs-card cvs-mt-12" });
 
     card.createEl("h4", {
       text: `${item.originalPath} (${new Date(item.timestamp).toLocaleString()})`,
@@ -740,7 +783,9 @@ export class VersionHistoryModal extends Modal {
       if (isMergeableTextPath(item.originalPath)) {
         const text = new TextDecoder().decode(plainBuf);
         card.createDiv({
-          text: text.slice(0, 8000) + (text.length > 8000 ? "\n...(预览已截断)" : ""),
+          text:
+            text.slice(0, 8000) +
+            (text.length > 8000 ? "\n...(预览已截断)" : ""),
           cls: "cvs-history-preview",
         });
       } else {

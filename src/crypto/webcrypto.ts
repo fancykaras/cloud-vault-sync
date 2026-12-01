@@ -67,13 +67,13 @@ export function toArrayBuffer(view: Uint8Array): ArrayBuffer {
 
 export async function sha256Hex(data: ArrayBuffer | Uint8Array): Promise<string> {
   const buf = data instanceof Uint8Array ? toArrayBuffer(data) : data;
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buf);
+  const digest = await window.crypto.subtle.digest("SHA-256", buf);
   return bytesToHex(new Uint8Array(digest));
 }
 
 export function randomId(byteLen = 16): string {
   const arr = new Uint8Array(byteLen);
-  globalThis.crypto.getRandomValues(arr);
+  window.crypto.getRandomValues(arr);
   return bytesToHex(arr);
 }
 
@@ -82,10 +82,10 @@ export async function generatePkcePair(): Promise<{
   challenge: string;
 }> {
   const raw = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(raw);
+  window.crypto.getRandomValues(raw);
   const verifier = bytesToBase64Url(raw);
   const encoded = new TextEncoder().encode(verifier);
-  const digest = await globalThis.crypto.subtle.digest(
+  const digest = await window.crypto.subtle.digest(
     "SHA-256",
     toArrayBuffer(encoded)
   );
@@ -116,7 +116,7 @@ export class E2EEEngine {
     if (cached) return cached;
 
     const enc = new TextEncoder();
-    const keyMaterial = await globalThis.crypto.subtle.importKey(
+    const keyMaterial = await window.crypto.subtle.importKey(
       "raw",
       toArrayBuffer(enc.encode(password)),
       { name: "PBKDF2" },
@@ -125,7 +125,7 @@ export class E2EEEngine {
     );
 
     const salt = base64ToBytes(saltBase64);
-    const derived = await globalThis.crypto.subtle.deriveKey(
+    const derived = await window.crypto.subtle.deriveKey(
       {
         name: "PBKDF2",
         salt: toArrayBuffer(salt),
@@ -150,7 +150,7 @@ export class E2EEEngine {
     verifierBase64: string;
   }> {
     const salt = new Uint8Array(16);
-    globalThis.crypto.getRandomValues(salt);
+    window.crypto.getRandomValues(salt);
     const saltBase64 = bytesToBase64(salt);
     const plain = new TextEncoder().encode(VERIFIER_PLAINTEXT);
     const encrypted = await this.encryptBuffer(
@@ -194,9 +194,9 @@ export class E2EEEngine {
     }
     const key = await this.deriveKey(password, saltBase64);
     const iv = new Uint8Array(IV_LENGTH);
-    globalThis.crypto.getRandomValues(iv);
+    window.crypto.getRandomValues(iv);
 
-    const ciphertext = await globalThis.crypto.subtle.encrypt(
+    const ciphertext = await window.crypto.subtle.encrypt(
       { name: "AES-GCM", iv: toArrayBuffer(iv) },
       key,
       plain
@@ -230,7 +230,7 @@ export class E2EEEngine {
     const body = full.subarray(E2EE_MAGIC.length + IV_LENGTH);
 
     try {
-      return await globalThis.crypto.subtle.decrypt(
+      return await window.crypto.subtle.decrypt(
         { name: "AES-GCM", iv: toArrayBuffer(iv) },
         key,
         toArrayBuffer(body)

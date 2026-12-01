@@ -107,6 +107,12 @@ class MockObsidianVault {
   toAppMock(): unknown {
     const self = this;
     return {
+      fileManager: {
+        async trashFile(file: TFile): Promise<void> {
+          self.trashed.add(file.path);
+          self.files.delete(file.path);
+        },
+      },
       vault: {
         configDir: self.configDir,
         getFiles(): TFile[] {

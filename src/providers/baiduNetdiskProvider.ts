@@ -22,6 +22,38 @@ const EMPTY_FILE_SENTINEL = new TextEncoder().encode(
   "__OBSIDIAN_CLOUD_VAULT_SYNC_EMPTY_FILE_V1__"
 );
 
+interface BaiduOAuthErrorResponse {
+  error?: string;
+  error_description?: string;
+}
+
+interface BaiduDeviceCodeResponse extends BaiduOAuthErrorResponse {
+  device_code?: string;
+  user_code?: string;
+  verification_url?: string;
+  qrcode_url?: string;
+  expires_in?: number | string;
+  interval?: number | string;
+}
+
+interface BaiduTokenResponse extends BaiduOAuthErrorResponse {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number | string;
+}
+
+interface BaiduUserInfoResponse {
+  errno?: number;
+  netdisk_name?: string;
+  baidu_name?: string;
+}
+
+interface BaiduQuotaResponse {
+  errno?: number;
+  used?: number | string;
+  total?: number | string;
+}
+
 interface BaiduFileEntryRaw {
   fs_id: number | string;
   path: string;
@@ -31,6 +63,49 @@ interface BaiduFileEntryRaw {
   md5?: string;
   server_mtime?: number;
   local_mtime?: number;
+}
+
+interface BaiduFileListResponse {
+  errno?: number;
+  list?: BaiduFileEntryRaw[];
+  has_more?: number | boolean;
+  cursor?: number | string;
+}
+
+interface BaiduPrecreateResponse {
+  errno?: number;
+  return_type?: number;
+  uploadid?: string;
+  block_list?: Array<number | string>;
+  info?: {
+    fs_id?: number | string;
+    md5?: string;
+  };
+}
+
+interface BaiduSuperfileResponse {
+  error_code?: number;
+  md5?: string;
+}
+
+interface BaiduCreateResponse {
+  errno?: number;
+  fs_id?: number | string;
+  md5?: string;
+}
+
+interface BaiduFileMetaItem {
+  fs_id?: number | string;
+  dlink?: string;
+}
+
+interface BaiduFileMetasResponse {
+  errno?: number;
+  list?: BaiduFileMetaItem[];
+}
+
+interface BaiduFileManagerResponse {
+  errno?: number;
 }
 
 export class BaiduNetdiskProvider implements CloudStorageProvider {
@@ -76,7 +151,6 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     if (fullBaiduPath.startsWith(prefix)) {
       return fullBaiduPath.slice(prefix.length);
     }
-    // Case-insensitive prefix fallback (Baidu occasionally normalizes `/apps/<AppName>`)
     if (fullBaiduPath.toLowerCase().startsWith(prefix.toLowerCase())) {
       return fullBaiduPath.slice(prefix.length);
     }
@@ -104,13 +178,13 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    if (resp.status >= 400 || resp.json?.error) {
+    const data = resp.json as BaiduDeviceCodeResponse | undefined;
+    if (resp.status >= 400 || data?.error || !data?.device_code || !data?.user_code) {
       throw new Error(
-        `获取百度网盘设备码失败: ${resp.json?.error_description || resp.text}`
+        `获取百度网盘设备码失败: ${data?.error_description || resp.text}`
       );
     }
 
-    const data = resp.json;
     return {
       deviceCode: data.device_code,
       userCode: data.user_code,
@@ -139,9 +213,13 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    const data = resp.json;
+    const data = resp.json as BaiduTokenResponse | undefined;
     if (resp.status === 200 && data?.access_token) {
-      await this.saveTokens(data.access_token, data.refresh_token, data.expires_in);
+      await this.saveTokens(
+        data.access_token,
+        data.refresh_token,
+        data.expires_in ? Number(data.expires_in) : undefined
+      );
       await this.fetchUserInfo().catch(() => undefined);
       return "completed";
     }
@@ -201,14 +279,18 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    if (resp.status >= 400 || resp.json?.error) {
+    const data = resp.json as BaiduTokenResponse | undefined;
+    if (resp.status >= 400 || data?.error || !data?.access_token) {
       throw new Error(
-        `换取百度网盘 Token 失败: ${resp.json?.error_description || resp.text}`
+        `换取百度网盘 Token 失败: ${data?.error_description || resp.text}`
       );
     }
 
-    const data = resp.json;
-    await this.saveTokens(data.access_token, data.refresh_token, data.expires_in);
+    await this.saveTokens(
+      data.access_token,
+      data.refresh_token,
+      data.expires_in ? Number(data.expires_in) : undefined
+    );
     await this.fetchUserInfo().catch(() => undefined);
   }
 
@@ -218,7 +300,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     expiresInSec?: number
   ): Promise<void> {
     const cfg = this.getConfig();
-    const ttlMs = (Number(expiresInSec) || 2_592_000) * 1000 - 300_000; // Refresh 5 min before expiry
+    const ttlMs = (Number(expiresInSec) || 2_592_000) * 1000 - 300_000;
     await this.onSaveConfig({
       ...cfg,
       accessToken,
@@ -253,21 +335,21 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      if (resp.status >= 400 || resp.json?.error) {
+      const data = resp.json as BaiduTokenResponse | undefined;
+      if (resp.status >= 400 || data?.error || !data?.access_token) {
         throw new Error(
           `刷新百度网盘 Access Token 失败: ${
-            resp.json?.error_description || resp.text
+            data?.error_description || resp.text
           }`
         );
       }
 
-      const data = resp.json;
       await this.saveTokens(
         data.access_token,
         data.refresh_token,
-        data.expires_in
+        data.expires_in ? Number(data.expires_in) : undefined
       );
-      return data.access_token as string;
+      return data.access_token;
     });
   }
 
@@ -285,14 +367,14 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    if (uResp.status >= 400 || (uResp.json?.errno && uResp.json.errno !== 0)) {
+    const uData = uResp.json as BaiduUserInfoResponse | undefined;
+    if (uResp.status >= 400 || (uData?.errno && uData.errno !== 0)) {
       throw new Error(
-        `查询百度网盘用户信息失败 (errno ${uResp.json?.errno}): ${uResp.text}`
+        `查询百度网盘用户信息失败 (errno ${uData?.errno}): ${uResp.text}`
       );
     }
 
-    const name =
-      uResp.json?.netdisk_name || uResp.json?.baidu_name || "百度网盘用户";
+    const name = uData?.netdisk_name || uData?.baidu_name || "百度网盘用户";
     const cfg = this.getConfig();
     if (name && name !== cfg.userName) {
       await this.onSaveConfig({ ...cfg, userName: name });
@@ -307,9 +389,10 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       method: "GET",
       throw: false,
     });
-    if (qResp.status === 200 && qResp.json?.errno === 0) {
-      used = Number(qResp.json.used);
-      total = Number(qResp.json.total);
+    const qData = qResp.json as BaiduQuotaResponse | undefined;
+    if (qResp.status === 200 && qData?.errno === 0) {
+      used = qData.used !== undefined ? Number(qData.used) : undefined;
+      total = qData.total !== undefined ? Number(qData.total) : undefined;
     }
 
     return { name, used, total };
@@ -344,7 +427,8 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       method: "GET",
       throw: false,
     });
-    if (checkResp.status === 200 && checkResp.json?.errno === 0) {
+    const checkData = checkResp.json as BaiduFileListResponse | undefined;
+    if (checkResp.status === 200 && checkData?.errno === 0) {
       return;
     }
 
@@ -363,8 +447,8 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       throw: false,
     });
 
-    // errno -8 means directory already exists
-    const errno = createResp.json?.errno;
+    const createData = createResp.json as BaiduCreateResponse | undefined;
+    const errno = createData?.errno;
     if (errno !== 0 && errno !== -8) {
       throw new Error(
         `无法在百度网盘创建目录 "${fullDirPath}" (errno=${errno})。请确认「应用目录名称」与百度网盘开放平台控制台注册的名称完全一致！`
@@ -401,21 +485,19 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
           throw: false,
         });
 
-        if (r.json?.errno === 31034) {
-          // Rate limit hit
+        const parsed = r.json as BaiduFileListResponse | undefined;
+        if (parsed?.errno === 31034) {
           await sleepMs(1500);
           throw new Error("百度网盘接口频率限制 (31034)，正在重试...");
         }
         return r;
       });
 
-      const json = resp.json;
+      const json = resp.json as BaiduFileListResponse | undefined;
       if (json?.errno === -9 || json?.errno === -7) {
-        // Directory empty or not yet indexed
         return out;
       }
       if (json?.errno && json.errno !== 0) {
-        // Fallback to manual directory BFS via `xpan/file?method=list`
         return this.listViaDirectoryWalk(basePath);
       }
 
@@ -451,7 +533,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const queue: string[] = [rootDir];
 
     while (queue.length > 0) {
-      const dir = queue.shift()!;
+      const dir = queue.shift() ?? rootDir;
       let start = 0;
       const limit = 1000;
 
@@ -470,13 +552,14 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
           throw: false,
         });
 
-        const errno = resp.json?.errno;
+        const data = resp.json as BaiduFileListResponse | undefined;
+        const errno = data?.errno;
         if (errno === -9) break;
         if (errno && errno !== 0) {
           throw new Error(`百度网盘读取目录失败 (errno=${errno}): ${dir}`);
         }
 
-        const list: BaiduFileEntryRaw[] = resp.json?.list || [];
+        const list: BaiduFileEntryRaw[] = data?.list || [];
         for (const item of list) {
           if (item.isdir === 1) {
             queue.push(item.path);
@@ -529,7 +612,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         size: String(uploadBuffer.byteLength),
         isdir: "0",
         autoinit: "1",
-        rtype: "3", // Overwrite existing file at path
+        rtype: "3",
         block_list: JSON.stringify(blockMd5s),
         local_ctime: String(mtimeSec),
         local_mtime: String(mtimeSec),
@@ -545,15 +628,14 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      const preJson = preResp.json;
+      const preJson = preResp.json as BaiduPrecreateResponse | undefined;
       if (preResp.status >= 400 || (preJson?.errno && preJson.errno !== 0)) {
         throw new Error(
           `百度网盘预上传失败 (errno=${preJson?.errno}): ${preResp.text}`
         );
       }
 
-      // return_type === 2 indicates rapid upload (秒传) already created the file directly!
-      if (preJson.return_type === 2 && preJson.info?.fs_id) {
+      if (preJson?.return_type === 2 && preJson.info?.fs_id !== undefined) {
         const fsId = String(preJson.info.fs_id);
         this.fsIdCache.set(fullPath, fsId);
         return {
@@ -565,10 +647,10 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         };
       }
 
-      const uploadId = preJson.uploadid as string;
+      const uploadId = preJson?.uploadid || "";
       const neededSlices: number[] =
-        Array.isArray(preJson.block_list) && preJson.block_list.length > 0
-          ? preJson.block_list.map((n: unknown) => Number(n))
+        Array.isArray(preJson?.block_list) && preJson.block_list.length > 0
+          ? preJson.block_list.map((n) => Number(n))
           : blockMd5s.map((_, idx) => idx);
 
       // Stage 2: superfile2 chunk upload (4 MB slices)
@@ -611,9 +693,10 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
           throw: false,
         });
 
+        const partJson = partResp.json as BaiduSuperfileResponse | undefined;
         if (
           partResp.status >= 400 ||
-          (partResp.json?.error_code && partResp.json.error_code !== 0)
+          (partJson?.error_code && partJson.error_code !== 0)
         ) {
           throw new Error(
             `百度网盘分片 #${partSeq} 上传失败: ${partResp.text}`
@@ -626,7 +709,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         path: fullPath,
         size: String(uploadBuffer.byteLength),
         isdir: "0",
-        rtype: "3", // Overwrite on duplicate
+        rtype: "3",
         uploadid: uploadId,
         block_list: JSON.stringify(blockMd5s),
         local_ctime: String(mtimeSec),
@@ -643,7 +726,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      const createJson = createResp.json;
+      const createJson = createResp.json as BaiduCreateResponse | undefined;
       if (
         createResp.status >= 400 ||
         (createJson?.errno && createJson.errno !== 0)
@@ -653,14 +736,14 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         );
       }
 
-      const fsId = String(createJson.fs_id);
+      const fsId = String(createJson?.fs_id ?? "");
       this.fsIdCache.set(fullPath, fsId);
       return {
         path: normalizeVaultPath(remotePath),
         remoteId: fsId,
         size: data.byteLength,
         mtime,
-        checksum: createJson.md5,
+        checksum: createJson?.md5,
       };
     });
   }
@@ -697,18 +780,18 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
+      const metaJson = metaResp.json as BaiduFileMetasResponse | undefined;
       if (
         metaResp.status >= 400 ||
-        (metaResp.json?.errno && metaResp.json.errno !== 0)
+        (metaJson?.errno && metaJson.errno !== 0)
       ) {
         throw new Error(
-          `获取百度网盘下载链接失败 (errno=${metaResp.json?.errno}): ${metaResp.text}`
+          `获取百度网盘下载链接失败 (errno=${metaJson?.errno}): ${metaResp.text}`
         );
       }
 
-      const dlink = metaResp.json?.list?.[0]?.dlink as string | undefined;
+      const dlink = metaJson?.list?.[0]?.dlink;
       if (!dlink) {
-        // fs_id may have changed after overwrite; refresh fs_id cache once
         this.fsIdCache.delete(fullPath);
         const refreshed = await this.resolveFsIdByPath(fullPath);
         if (refreshed && refreshed !== fsId) {
@@ -780,11 +863,12 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      if (resp.status !== 200 || resp.json?.errno !== 0) {
+      const data = resp.json as BaiduFileListResponse | undefined;
+      if (resp.status !== 200 || data?.errno !== 0) {
         return undefined;
       }
 
-      const list: BaiduFileEntryRaw[] = resp.json?.list || [];
+      const list: BaiduFileEntryRaw[] = data?.list || [];
       for (const item of list) {
         if (
           item.isdir === 0 &&
@@ -823,9 +907,12 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         throw: false,
       });
 
-      const errno = resp.json?.errno;
-      // errno -9 / 12 means file already gone
-      if (resp.status >= 400 || (errno && errno !== 0 && errno !== -9 && errno !== 12)) {
+      const data = resp.json as BaiduFileManagerResponse | undefined;
+      const errno = data?.errno;
+      if (
+        resp.status >= 400 ||
+        (errno && errno !== 0 && errno !== -9 && errno !== 12)
+      ) {
         throw new Error(`百度网盘删除失败 (errno=${errno}): ${resp.text}`);
       }
     });
