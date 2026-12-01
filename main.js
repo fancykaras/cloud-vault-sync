@@ -4325,7 +4325,6 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     const configDirLabel = this.app.vault.configDir;
-    new import_obsidian5.Setting(containerEl).setName("Cloud Vault Sync").setHeading();
     const hero = containerEl.createDiv({ cls: "cvs-card" });
     const heroHeader = hero.createDiv({ cls: "cvs-card-header" });
     heroHeader.createDiv({

@@ -28,10 +28,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
     const configDirLabel = this.app.vault.configDir;
 
     // =========================================================================
-    // Header & Quick Toolbar
+    // Quick Toolbar
     // =========================================================================
-    new Setting(containerEl).setName("Cloud Vault Sync").setHeading();
-
     const hero = containerEl.createDiv({ cls: "cvs-card" });
     const heroHeader = hero.createDiv({ cls: "cvs-card-header" });
     heroHeader.createDiv({
