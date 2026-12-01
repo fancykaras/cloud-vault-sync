@@ -1,8 +1,8 @@
 {
   "id": "cloud-vault-sync",
   "name": "Cloud Vault Sync",
-  "version": "1.0.2",
-  "minAppVersion": "1.6.6",
+  "version": "1.0.3",
+  "minAppVersion": "1.13.0",
   "description": "Sync your vault across desktop and mobile via Google Drive and Baidu Netdisk APIs with end-to-end encryption, 3-way smart merge, selective sync, and version history.",
   "author": "fancykaras",
   "authorUrl": "https://github.com/fancykaras",
