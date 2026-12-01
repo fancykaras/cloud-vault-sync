@@ -1,0 +1,15 @@
+# Dependencies & build artifacts
+node_modules/
+test/run-tests.mjs
+release/
+
+# NEVER commit local OAuth tokens, E2EE password, or per-device sync state!
+data.json
+sync-state.json
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

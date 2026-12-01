@@ -1,0 +1,9 @@
+{
+  "id": "cloud-vault-sync",
+  "name": "Cloud Vault Sync (Google Drive & 百度网盘)",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "媲美 Obsidian Sync 的跨平台云同步插件：支持 Google Drive 与百度网盘官方 API、电脑端与手机端双向增量同步、端到端加密 (E2EE)、三路智能合并、.obsidian 配置同步与历史版本恢复。",
+  "author": "Antigravity",
+  "isDesktopOnly": false
+}

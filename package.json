@@ -1,0 +1,27 @@
+{
+  "name": "obsidian-cloud-vault-sync",
+  "version": "1.0.0",
+  "description": "Obsidian Sync equivalent using Google Drive and Baidu Netdisk APIs for Desktop & Mobile",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "npx esbuild test/run-tests.ts --bundle --platform=node --format=esm --alias:obsidian=./test/obsidian-mock.ts --outfile=test/run-tests.mjs && node test/run-tests.mjs"
+  },
+  "keywords": [
+    "obsidian",
+    "sync",
+    "google-drive",
+    "baidu-netdisk",
+    "mobile",
+    "e2ee"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "esbuild": "^0.21.5",
+    "obsidian": "^1.6.0",
+    "tslib": "^2.6.2",
+    "typescript": "^5.4.5"
+  }
+}
