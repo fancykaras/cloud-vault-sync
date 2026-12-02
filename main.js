@@ -3671,6 +3671,7 @@ var ConfirmActionModal = class extends import_obsidian4.Modal {
     this.onConfirm = onConfirm;
   }
   onOpen() {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: this.titleText });
@@ -3697,6 +3698,7 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     this.closed = false;
   }
   onOpen() {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: `${this.providerLabel} \u8BBE\u5907\u6388\u6743\u767B\u5F55` });
@@ -3788,6 +3790,7 @@ var PairingModal = class extends import_obsidian4.Modal {
     this.mode = initialMode;
   }
   onOpen() {
+    this.modalEl.addClass("cvs-modal");
     this.render();
   }
   render() {
@@ -3897,6 +3900,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     this.plannedPreview = null;
   }
   onOpen() {
+    this.modalEl.addClass("cvs-modal");
     this.unsubscribeProgress = this.plugin.onSyncProgress((prog) => {
       this.updateProgressUI(prog);
     });
@@ -4155,6 +4159,7 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
     }
   }
   async onOpen() {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: "\u{1F558} \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6587\u4EF6\u6062\u590D" });
@@ -4421,11 +4426,9 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         break;
       case "baiduNetdisk.appName":
         s.baiduNetdisk.appName = String(value ?? "").trim();
-        shouldRefresh = true;
         break;
       case "baiduNetdisk.vaultSubfolder":
         s.baiduNetdisk.vaultSubfolder = String(value ?? "").trim();
-        shouldRefresh = true;
         break;
       case "autoSync.syncOnStartup":
         s.autoSync.syncOnStartup = Boolean(value);
@@ -4509,12 +4512,14 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "\u5FEB\u901F\u64CD\u4F5C\u4E0E\u5F53\u524D\u72B6\u6001",
+        cls: "cvs-setting-group",
         items: [
           {
             name: activeProv.isAuthenticated() ? `\u5F53\u524D\u5DF2\u8FDE\u63A5\uFF1A${activeProv.displayName}` : `\u5C1A\u672A\u6388\u6743\uFF1A${activeProv.displayName}`,
             desc: `\u652F\u6301\u684C\u9762\u7AEF\u4E0E\u624B\u673A\u7AEF\u53CC\u5411\u589E\u91CF\u540C\u6B65\u3001\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u3001\u7AEF\u5230\u7AEF AES-256-GCM \u52A0\u5BC6\u3001${configDirLabel} \u914D\u7F6E\u540C\u6B65\u4E0E\u5386\u53F2\u7248\u672C\u6062\u590D\u3002`,
             aliases: ["sync now", "dashboard", "pairing", "history", "\u540C\u6B65"],
             render: (setting) => {
+              setting.settingEl.addClass("cvs-setting-item-multi");
               setting.addButton(
                 (btn) => btn.setButtonText("\u7ACB\u5373\u540C\u6B65").setCta().onClick(async () => {
                   await this.plugin.triggerSync("manual");
@@ -4545,6 +4550,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "1. \u4E91\u5B58\u50A8\u670D\u52A1\u5546",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "\u6FC0\u6D3B\u7684\u4E91\u5B58\u50A8\u670D\u52A1\u5546",
@@ -4554,8 +4560,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
               type: "dropdown",
               key: "activeProvider",
               options: {
-                googledrive: "Google Drive \u5B98\u65B9 API",
-                baidunetdisk: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API"
+                googledrive: "Google Drive API",
+                baidunetdisk: "\u767E\u5EA6\u7F51\u76D8 API"
               }
             }
           }
@@ -4567,6 +4573,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "Google Drive API \u914D\u7F6E\u4E0E\u6388\u6743",
+        cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "googledrive",
         items: this.buildGoogleDriveItems()
       },
@@ -4576,6 +4583,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API \u914D\u7F6E\u4E0E\u6388\u6743",
+        cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "baidunetdisk",
         items: this.buildBaiduNetdiskItems()
       },
@@ -4585,6 +4593,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "2. \u540C\u6B65\u6A21\u5F0F\u3001\u81EA\u52A8\u540C\u6B65\u4E0E\u51B2\u7A81\u5904\u7406",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "\u672C\u8BBE\u5907\u663E\u793A\u540D\u79F0",
@@ -4604,25 +4613,25 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
               type: "dropdown",
               key: "syncDirection",
               options: {
-                bidirectional: "\u53CC\u5411\u589E\u91CF\u540C\u6B65\uFF08\u63A8\u8350\uFF09",
-                "push-only": "\u4EC5\u5355\u5411\u4E0A\u4F20\uFF08\u672C\u673A \u2192 \u4E91\u7AEF\uFF09",
-                "pull-only": "\u4EC5\u5355\u5411\u62C9\u53D6\uFF08\u4E91\u7AEF \u2192 \u672C\u673A\uFF09"
+                bidirectional: "\u53CC\u5411\u540C\u6B65\uFF08\u63A8\u8350\uFF09",
+                "push-only": "\u4EC5\u4E0A\u4F20\uFF08\u672C\u5730\u2192\u4E91\u7AEF\uFF09",
+                "pull-only": "\u4EC5\u62C9\u53D6\uFF08\u4E91\u7AEF\u2192\u672C\u5730\uFF09"
               }
             }
           },
           {
             name: "\u591A\u7AEF\u540C\u65F6\u4FEE\u6539\u51B2\u7A81\u89E3\u51B3\u7B56\u7565",
-            desc: "\u300C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u300D\u4F1A\u81EA\u52A8\u878D\u5408\u540C\u4E00\u7BC7\u7B14\u8BB0\u4E0D\u540C\u6BB5\u843D\u7684\u4FEE\u6539\uFF1B\u82E5\u540C\u4E00\u884C\u53D1\u751F\u91CD\u53E0\u51B2\u7A81\u5219\u81EA\u52A8\u4FDD\u7559\u51B2\u7A81\u526F\u672C\uFF0C\u7EDD\u4E0D\u4E22\u5931\u4EFB\u4F55\u4E00\u7AEF\u6587\u5B57\u3002",
+            desc: "\u300C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u300D\u4F1A\u81EA\u52A8\u878D\u5408\u540C\u4E00\u7BC7\u7B14\u8BB0\u4E0D\u540C\u6BB5\u843D\u7684\u4FEE\u6539\uFF1B\u82E5\u540C\u4E00\u884C\u53D1\u751F\u91CD\u53E0\u51B2\u7A81\u5219\u81EA\u52A8\u4FDD\u7559 .conflict \u51B2\u7A81\u526F\u672C\uFF0C\u7EDD\u4E0D\u4E22\u5931\u4EFB\u4F55\u4E00\u7AEF\u6587\u5B57\u3002",
             aliases: ["conflict", "merge", "\u4E09\u8DEF\u5408\u5E76"],
             control: {
               type: "dropdown",
               key: "conflictStrategy",
               options: {
-                "smart-merge": "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76 + \u91CD\u53E0\u65F6\u4FDD\u7559\u51B2\u7A81\u526F\u672C\uFF08\u5F3A\u70C8\u63A8\u8350\uFF09",
-                "keep-both": "\u59CB\u7EC8\u4FDD\u7559\u53CC\u65B9\u7248\u672C\uFF08\u751F\u6210 .conflict \u526F\u672C\uFF09",
-                "newer-wins": "\u6309\u4FEE\u6539\u65F6\u95F4\u8F83\u65B0\u8005\u8986\u76D6",
-                "local-wins": "\u59CB\u7EC8\u4EE5\u672C\u673A\u4FEE\u6539\u4E3A\u51C6",
-                "remote-wins": "\u59CB\u7EC8\u4EE5\u4E91\u7AEF\u7248\u672C\u4E3A\u51C6"
+                "smart-merge": "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\uFF08\u63A8\u8350\uFF09",
+                "keep-both": "\u4FDD\u7559\u53CC\u65B9\u51B2\u7A81\u526F\u672C",
+                "newer-wins": "\u8F83\u65B0\u4FEE\u6539\u4F18\u5148",
+                "local-wins": "\u672C\u673A\u4F18\u5148",
+                "remote-wins": "\u4E91\u7AEF\u4F18\u5148"
               }
             }
           },
@@ -4683,6 +4692,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "3. \u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE - AES-256-GCM)",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\u540C\u6B65",
@@ -4715,6 +4725,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: `4. \u9009\u62E9\u6027\u540C\u6B65\u4E0E\u4ED3\u5E93\u914D\u7F6E (${configDirLabel}) \u540C\u6B65`,
+        cls: "cvs-setting-group",
         items: [
           {
             name: "\u6392\u9664\u6587\u4EF6\u5939",
@@ -4827,6 +4838,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       {
         type: "group",
         heading: "5. \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6062\u590D",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "\u4FDD\u7559\u6587\u4EF6\u4FEE\u6539\u5386\u53F2\u5FEB\u7167",
@@ -4909,8 +4921,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
           type: "dropdown",
           key: "googleDrive.scopeMode",
           options: {
-            "drive.file": "drive.file\uFF08\u4E13\u5C5E\u5E94\u7528\u6587\u4EF6\u6743\u9650\uFF0C\u63A8\u8350\uFF09",
-            drive: "drive\uFF08\u5B8C\u6574\u4E91\u76D8\u8BFB\u5199\u6743\u9650\uFF09"
+            "drive.file": "drive.file\uFF08\u63A8\u8350\uFF09",
+            drive: "drive\uFF08\u5168\u76D8\u6743\u9650\uFF09"
           }
         }
       },
@@ -4929,6 +4941,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         desc: "\u7535\u8111\u7AEF\u53EF\u4E00\u952E\u6D4F\u89C8\u5668\u56DE\u73AF\u767B\u5F55\uFF1B\u624B\u673A\u7AEF\u652F\u6301\u8BBE\u5907\u9A8C\u8BC1\u7801\u767B\u5F55\u6216\u914D\u5BF9\u7801\u5BFC\u5165\u3002",
         aliases: ["google login", "oauth", "authorize"],
         render: (setting) => {
+          setting.settingEl.addClass("cvs-setting-item-multi");
           if (import_obsidian5.Platform.isDesktopApp) {
             setting.addButton(
               (btn) => btn.setButtonText("\u7535\u8111\u7AEF\u4E00\u952E\u6388\u6743").setCta().onClick(async () => {
@@ -4999,6 +5012,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         desc: "\u624B\u673A\u6D4F\u89C8\u5668\u4F7F\u7528\u684C\u9762\u5BA2\u6237\u7AEF\u767B\u5F55\u5E76\u8DF3\u8F6C\u5230 127.0.0.1 \u65F6\uFF0C\u76F4\u63A5\u590D\u5236\u5730\u5740\u680F\u5B8C\u6574\u94FE\u63A5\u7C98\u8D34\u5230\u8F93\u5165\u6846\u63D0\u4EA4\u5373\u53EF\u3002",
         searchable: false,
         render: (setting) => {
+          setting.settingEl.addClass("cvs-setting-item-inline-form");
           let pastedValue = "";
           setting.addText(
             (t) => t.setPlaceholder("\u7C98\u8D34 http://127.0.0.1/?code=... \u6216 code").onChange((v) => {
@@ -5096,6 +5110,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         desc: "\u63A8\u8350\u4F7F\u7528\u626B\u7801 / \u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\uFF08\u624B\u673A\u7AEF\u4E0E\u7535\u8111\u7AEF\u5747\u539F\u751F\u652F\u6301\u81EA\u52A8\u8F6E\u8BE2\u767B\u5F55\uFF09\u3002",
         aliases: ["baidu login", "qrcode", "oauth"],
         render: (setting) => {
+          setting.settingEl.addClass("cvs-setting-item-multi");
           setting.addButton(
             (btn) => btn.setButtonText("\u626B\u7801 / \u9A8C\u8BC1\u7801\u767B\u5F55").setCta().onClick(async () => {
               try {
@@ -5150,6 +5165,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         desc: "\u6253\u5F00\u767E\u5EA6 OOB \u6388\u6743\u7F51\u9875\u540E\u590D\u5236\u9875\u9762\u4E0A\u663E\u793A\u7684\u6388\u6743\u7801\u5E76\u7C98\u8D34\u63D0\u4EA4\u3002",
         searchable: false,
         render: (setting) => {
+          setting.settingEl.addClass("cvs-setting-item-inline-form");
           let oobCode = "";
           setting.addText(
             (t) => t.setPlaceholder("\u7C98\u8D34\u767E\u5EA6\u6388\u6743\u7801 Code").onChange((v) => {

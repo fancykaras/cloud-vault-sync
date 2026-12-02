@@ -20,6 +20,7 @@ class ConfirmActionModal extends Modal {
   }
 
   onOpen(): void {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: this.titleText });
@@ -62,6 +63,7 @@ export class DeviceAuthModal extends Modal {
   }
 
   onOpen(): void {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: `${this.providerLabel} 设备授权登录` });
@@ -179,6 +181,7 @@ export class PairingModal extends Modal {
   }
 
   onOpen(): void {
+    this.modalEl.addClass("cvs-modal");
     this.render();
   }
 
@@ -317,6 +320,7 @@ export class SyncDashboardModal extends Modal {
   }
 
   onOpen(): void {
+    this.modalEl.addClass("cvs-modal");
     this.unsubscribeProgress = this.plugin.onSyncProgress((prog) => {
       this.updateProgressUI(prog);
     });
@@ -643,6 +647,7 @@ export class VersionHistoryModal extends Modal {
   }
 
   async onOpen(): Promise<void> {
+    this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", { text: "🕘 云端版本历史与误删文件恢复" });

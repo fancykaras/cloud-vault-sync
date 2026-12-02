@@ -1,6 +1,6 @@
 {
   "name": "obsidian-cloud-vault-sync",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Obsidian Sync equivalent using Google Drive and Baidu Netdisk APIs for Desktop & Mobile",
   "main": "main.js",
   "scripts": {

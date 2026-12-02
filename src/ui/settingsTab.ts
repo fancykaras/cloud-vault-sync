@@ -147,11 +147,9 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         break;
       case "baiduNetdisk.appName":
         s.baiduNetdisk.appName = String(value ?? "").trim();
-        shouldRefresh = true;
         break;
       case "baiduNetdisk.vaultSubfolder":
         s.baiduNetdisk.vaultSubfolder = String(value ?? "").trim();
-        shouldRefresh = true;
         break;
 
       // Auto sync
@@ -249,6 +247,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "快速操作与当前状态",
+        cls: "cvs-setting-group",
         items: [
           {
             name: activeProv.isAuthenticated()
@@ -257,6 +256,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             desc: `支持桌面端与手机端双向增量同步、三路智能合并、端到端 AES-256-GCM 加密、${configDirLabel} 配置同步与历史版本恢复。`,
             aliases: ["sync now", "dashboard", "pairing", "history", "同步"],
             render: (setting: Setting) => {
+              setting.settingEl.addClass("cvs-setting-item-multi");
               setting
                 .addButton((btn) =>
                   btn
@@ -295,6 +295,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "1. 云存储服务商",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "激活的云存储服务商",
@@ -304,8 +305,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
               type: "dropdown",
               key: "activeProvider",
               options: {
-                googledrive: "Google Drive 官方 API",
-                baidunetdisk: "百度网盘开放平台 API",
+                googledrive: "Google Drive API",
+                baidunetdisk: "百度网盘 API",
               },
             },
           },
@@ -318,6 +319,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "Google Drive API 配置与授权",
+        cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "googledrive",
         items: this.buildGoogleDriveItems(),
       },
@@ -328,6 +330,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "百度网盘开放平台 API 配置与授权",
+        cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "baidunetdisk",
         items: this.buildBaiduNetdiskItems(),
       },
@@ -338,6 +341,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "2. 同步模式、自动同步与冲突处理",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "本设备显示名称",
@@ -357,25 +361,25 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
               type: "dropdown",
               key: "syncDirection",
               options: {
-                bidirectional: "双向增量同步（推荐）",
-                "push-only": "仅单向上传（本机 → 云端）",
-                "pull-only": "仅单向拉取（云端 → 本机）",
+                bidirectional: "双向同步（推荐）",
+                "push-only": "仅上传（本地→云端）",
+                "pull-only": "仅拉取（云端→本地）",
               },
             },
           },
           {
             name: "多端同时修改冲突解决策略",
-            desc: "「三路智能合并」会自动融合同一篇笔记不同段落的修改；若同一行发生重叠冲突则自动保留冲突副本，绝不丢失任何一端文字。",
+            desc: "「三路智能合并」会自动融合同一篇笔记不同段落的修改；若同一行发生重叠冲突则自动保留 .conflict 冲突副本，绝不丢失任何一端文字。",
             aliases: ["conflict", "merge", "三路合并"],
             control: {
               type: "dropdown",
               key: "conflictStrategy",
               options: {
-                "smart-merge": "三路智能合并 + 重叠时保留冲突副本（强烈推荐）",
-                "keep-both": "始终保留双方版本（生成 .conflict 副本）",
-                "newer-wins": "按修改时间较新者覆盖",
-                "local-wins": "始终以本机修改为准",
-                "remote-wins": "始终以云端版本为准",
+                "smart-merge": "三路智能合并（推荐）",
+                "keep-both": "保留双方冲突副本",
+                "newer-wins": "较新修改优先",
+                "local-wins": "本机优先",
+                "remote-wins": "云端优先",
               },
             },
           },
@@ -437,6 +441,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "3. 端到端加密 (E2EE - AES-256-GCM)",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "开启端到端加密同步",
@@ -472,6 +477,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: `4. 选择性同步与仓库配置 (${configDirLabel}) 同步`,
+        cls: "cvs-setting-group",
         items: [
           {
             name: "排除文件夹",
@@ -585,6 +591,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "5. 云端版本历史与误删恢复",
+        cls: "cvs-setting-group",
         items: [
           {
             name: "保留文件修改历史快照",
@@ -671,8 +678,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
           type: "dropdown",
           key: "googleDrive.scopeMode",
           options: {
-            "drive.file": "drive.file（专属应用文件权限，推荐）",
-            drive: "drive（完整云盘读写权限）",
+            "drive.file": "drive.file（推荐）",
+            drive: "drive（全盘权限）",
           },
         },
       },
@@ -691,6 +698,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         desc: "电脑端可一键浏览器回环登录；手机端支持设备验证码登录或配对码导入。",
         aliases: ["google login", "oauth", "authorize"],
         render: (setting: Setting) => {
+          setting.settingEl.addClass("cvs-setting-item-multi");
           if (Platform.isDesktopApp) {
             setting.addButton((btn) =>
               btn
@@ -767,6 +775,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         desc: "手机浏览器使用桌面客户端登录并跳转到 127.0.0.1 时，直接复制地址栏完整链接粘贴到输入框提交即可。",
         searchable: false,
         render: (setting: Setting) => {
+          setting.settingEl.addClass("cvs-setting-item-inline-form");
           let pastedValue = "";
           setting
             .addText((t) =>
@@ -876,6 +885,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         desc: "推荐使用扫码 / 设备验证码授权（手机端与电脑端均原生支持自动轮询登录）。",
         aliases: ["baidu login", "qrcode", "oauth"],
         render: (setting: Setting) => {
+          setting.settingEl.addClass("cvs-setting-item-multi");
           setting.addButton((btn) =>
             btn
               .setButtonText("扫码 / 验证码登录")
@@ -935,6 +945,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         desc: "打开百度 OOB 授权网页后复制页面上显示的授权码并粘贴提交。",
         searchable: false,
         render: (setting: Setting) => {
+          setting.settingEl.addClass("cvs-setting-item-inline-form");
           let oobCode = "";
           setting
             .addText((t) =>
