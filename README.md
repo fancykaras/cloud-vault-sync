@@ -1,6 +1,6 @@
 # Cloud Vault Sync
 
-A cross-platform cloud synchronization plugin for **Desktop (Windows / macOS / Linux)** and **Mobile (iOS / Android)** powered by official **Google Drive** and **Baidu Netdisk** APIs.
+A cross-platform cloud synchronization plugin for Obsidian **Desktop (Windows / macOS / Linux)** and **Mobile (iOS / Android)** powered by official **Google Drive** and **Baidu Netdisk** APIs.
 
 > [中文详细使用说明请向下滚动查看](#中文使用说明)
 
