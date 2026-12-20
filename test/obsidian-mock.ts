@@ -36,3 +36,7 @@ export class TFile extends TAbstractFile {
 export async function requestUrl(): Promise<never> {
   throw new Error("Unexpected network requestUrl in unit tests");
 }
+
+export function getLanguage(): string {
+  return process.env.OBSIDIAN_TEST_LANGUAGE || "en";
+}

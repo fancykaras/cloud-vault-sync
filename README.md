@@ -2,6 +2,8 @@
 
 A cross-platform cloud synchronization plugin for Obsidian **Desktop (Windows / macOS / Linux)** and **Mobile (iOS / Android)** powered by official **Google Drive** and **Baidu Netdisk** APIs.
 
+The interface follows Obsidian’s language setting. Chinese locales use Chinese. All other locales use English.
+
 > [中文详细使用说明请向下滚动查看](#中文使用说明)
 
 ---

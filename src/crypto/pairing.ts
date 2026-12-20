@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { NonRetryableError } from "../errors";
 import { CloudVaultSyncSettings } from "../types";
 import {
   base64ToBytes,
@@ -32,7 +34,7 @@ export async function exportPairingCode(
 ): Promise<string> {
   const trimmedPin = pin.trim();
   if (trimmedPin.length < 4) {
-    throw new Error("配对保护口令至少需要 4 位字符。");
+    throw new Error(t.pairingPassphraseLength);
   }
 
   const salt = new Uint8Array(16);
@@ -68,17 +70,17 @@ export async function importPairingCode(
 ): Promise<Partial<CloudVaultSyncSettings>> {
   const clean = pairingString.trim();
   if (!clean.startsWith(PAIRING_PREFIX)) {
-    throw new Error("无效的配对码格式（必须以 OCS-PAIR-V1: 开头）。");
+    throw new Error(t.invalidPairingCode);
   }
   const trimmedPin = pin.trim();
   if (!trimmedPin) {
-    throw new Error("请输入生成配对码时设置的保护口令。");
+    throw new Error(t.enterPairingPassphrase);
   }
 
   const body = clean.slice(PAIRING_PREFIX.length);
   const dotIdx = body.indexOf(".");
   if (dotIdx <= 0) {
-    throw new Error("配对码已损坏或不完整。");
+    throw new Error(t.damagedPairingCode);
   }
 
   const saltBase64 = body.slice(0, dotIdx);
@@ -104,6 +106,6 @@ export async function importPairingCode(
       versionHistory: parsed.versionHistory,
     };
   } catch {
-    throw new Error("配对码解密失败：保护口令错误或配对码复制不完整。");
+    throw new NonRetryableError(t.pairingDecryptFailed);
   }
 }

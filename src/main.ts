@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { Notice, Platform, Plugin, setIcon, TAbstractFile } from "obsidian";
 import { E2EEEngine, randomId } from "./crypto/webcrypto";
 import { BaiduNetdiskProvider } from "./providers/baiduNetdiskProvider";
@@ -78,7 +79,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
     // 1. Left Ribbon Button (works on both Desktop Ribbon & Mobile Quick Action / Ribbon)
     this.ribbonIconEl = this.addRibbonIcon(
       "cloud",
-      "Cloud Vault Sync：打开同步中心（按住 Shift 点击可立即同步）",
+      t.ribbonHint,
       async (evt: MouseEvent) => {
         if (evt.shiftKey) {
           await this.triggerSync("manual");
@@ -95,7 +96,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
       this.statusBarEl.onclick = () => {
         new SyncDashboardModal(this.app, this).open();
       };
-      this.updateStatusBarText("☁️ 云同步就绪");
+      this.updateStatusBarText(t.ready);
     }
 
     // 3. Settings Tab
@@ -104,7 +105,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
     // 4. Command Palette Commands (Desktop & Mobile Command Palette / Slash / Toolbar)
     this.addCommand({
       id: "sync-now",
-      name: "立即双向同步仓库 (Sync Vault Now)",
+      name: t.syncNowCommand,
       icon: "refresh-cw",
       callback: async () => {
         await this.triggerSync("manual");
@@ -113,7 +114,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
 
     this.addCommand({
       id: "open-sync-dashboard",
-      name: "打开云同步控制中心与日志 (Open Sync Dashboard)",
+      name: t.dashboardCommand,
       icon: "cloud",
       callback: () => {
         new SyncDashboardModal(this.app, this).open();
@@ -122,7 +123,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
 
     this.addCommand({
       id: "view-active-file-history",
-      name: "查看当前笔记的云端历史版本 (View Active File Version History)",
+      name: t.fileHistoryCommand,
       icon: "history",
       checkCallback: (checking: boolean) => {
         const active = this.app.workspace.getActiveFile();
@@ -136,7 +137,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
 
     this.addCommand({
       id: "browse-all-history-and-trash",
-      name: "浏览全部云端历史版本与误删回收站 (Browse Version History & Trash)",
+      name: t.allHistoryCommand,
       icon: "archive-restore",
       callback: () => {
         new VersionHistoryModal(this.app, this).open();
@@ -145,7 +146,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
 
     this.addCommand({
       id: "device-pairing-code",
-      name: "电脑 ↔ 手机一键加密配对码 (Export / Import Pairing Code)",
+      name: t.pairingCommand,
       icon: "smartphone",
       callback: () => {
         new PairingModal(this.app, this, "export").open();
@@ -154,7 +155,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
 
     this.addCommand({
       id: "switch-cloud-provider",
-      name: "切换激活的云存储服务商 (Google Drive ⇄ 百度网盘)",
+      name: t.switchProviderCommand,
       icon: "repeat",
       callback: async () => {
         this.settings.activeProvider =
@@ -163,7 +164,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
             : "googledrive";
         await this.saveSettings();
         const prov = this.getActiveProvider();
-        new Notice(`☁️ 已切换同步服务商至：${prov.displayName}`);
+        new Notice(t.providerChanged(prov.displayName));
         this.updateStatusBarIdle();
       },
     });
@@ -232,7 +233,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
   ): Promise<void> {
     if (this.syncEngine.isSyncing()) {
       if (source === "manual") {
-        new Notice("⏳ 同步正在进行中，请稍候...");
+        new Notice(t.syncInProgress);
       }
       return;
     }
@@ -240,7 +241,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
     const provider = this.getActiveProvider();
     if (!provider.isAuthenticated()) {
       if (source === "manual") {
-        new Notice(`⚠️ 请先在插件设置中完成 ${provider.displayName} 账号授权！`);
+        new Notice(t.authorizeFirst(provider.displayName));
       }
       return;
     }
@@ -254,7 +255,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
           this.emitProgress(prog);
           if (prog.phase === "transferring" && prog.total > 0) {
             this.updateStatusBarText(
-              `🔄 同步中 ${prog.completed}/${prog.total}`
+              t.syncing(prog.completed, prog.total)
             );
           } else if (prog.phase !== "done" && prog.phase !== "error") {
             this.updateStatusBarText(`🔄 ${prog.message.slice(0, 22)}`);
@@ -271,10 +272,10 @@ export default class CloudVaultSyncPlugin extends Plugin {
         summary.deletedRemote;
 
       if (summary.errors.length > 0) {
-        this.updateStatusBarText(`⚠️ 同步含 ${summary.errors.length} 项错误`);
+        this.updateStatusBarText(t.errorsStatus(summary.errors.length));
         if (source === "manual" || changedTotal > 0) {
           new Notice(
-            `⚠️ 同步完成但有 ${summary.errors.length} 个错误，点击云图标查看详情。`
+            t.errorsNotice(summary.errors.length)
           );
         }
       } else {
@@ -282,22 +283,22 @@ export default class CloudVaultSyncPlugin extends Plugin {
         if (source === "manual") {
           new Notice(
             changedTotal === 0
-              ? `✅ ${provider.displayName} 已是最新状态，无需更新。`
-              : `✅ 同步完成：↑${summary.uploaded} ↓${summary.downloaded} ⇄${summary.merged}` +
-                  (summary.conflicts > 0 ? ` ⚠️冲突${summary.conflicts}` : "")
+              ? t.upToDate(provider.displayName)
+              : t.syncComplete(summary.uploaded, summary.downloaded, summary.merged) +
+                  (summary.conflicts > 0 ? t.conflictCount(summary.conflicts) : "")
           );
         } else if (changedTotal > 0) {
           new Notice(
-            `☁️ 自动同步完成：↑${summary.uploaded} ↓${summary.downloaded}` +
-              (summary.merged > 0 ? ` ⇄合并${summary.merged}` : "")
+            t.autoSyncComplete(summary.uploaded, summary.downloaded) +
+              (summary.merged > 0 ? t.mergeCount(summary.merged) : "")
           );
         }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.updateStatusBarText("⚠️ 同步失败");
+      this.updateStatusBarText(t.syncFailed);
       if (source === "manual") {
-        new Notice(`❌ 同步失败: ${msg}`);
+        new Notice(t.syncFailedDetail(msg));
       }
     } finally {
       this.setRibbonSpinning(false);
@@ -371,7 +372,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
     const prov = this.getActiveProvider();
     const last = this.stateDB.providerStates[prov.id]?.lastSyncAt;
     if (!prov.isAuthenticated()) {
-      this.updateStatusBarText(`☁️ ${prov.displayName}: 未登录`);
+      this.updateStatusBarText(t.signedOutStatus(prov.displayName));
       return;
     }
     if (last) {
@@ -380,7 +381,7 @@ export default class CloudVaultSyncPlugin extends Plugin {
       const mm = String(d.getMinutes()).padStart(2, "0");
       this.updateStatusBarText(`☁️ ${prov.displayName} ${hh}:${mm}`);
     } else {
-      this.updateStatusBarText(`☁️ ${prov.displayName} 就绪`);
+      this.updateStatusBarText(t.readyStatus(prov.displayName));
     }
   }
 

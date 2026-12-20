@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 /**
  * Pure TypeScript 3-Way Line Merge Engine (LCS / Diff3).
  * Enables Obsidian Sync-style concurrent note editing across Desktop and Mobile:
@@ -165,8 +167,8 @@ export function mergeThreeWay(
   baseText: string,
   localText: string,
   remoteText: string,
-  localLabel = "本机修改 (Local)",
-  remoteLabel = "云端修改 (Remote)"
+  localLabel = t.localChanges,
+  remoteLabel = t.remoteChanges
 ): Merge3Result {
   const baseLines = splitNormalizedLines(baseText);
   const localLines = splitNormalizedLines(localText);

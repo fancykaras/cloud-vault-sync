@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import { NonRetryableError } from "../errors";
+
 /**
  * Cross-platform WebCrypto utilities:
  * - SHA-256 hashing
@@ -190,7 +193,7 @@ export class E2EEEngine {
     saltBase64: string
   ): Promise<ArrayBuffer> {
     if (!password) {
-      throw new Error("已开启端到端加密，但尚未填写加密密码。");
+      throw new Error(t.passwordMissing);
     }
     const key = await this.deriveKey(password, saltBase64);
     const iv = new Uint8Array(IV_LENGTH);
@@ -222,7 +225,7 @@ export class E2EEEngine {
       return encrypted;
     }
     if (!password) {
-      throw new Error("云端文件已加密，请在插件设置中输入端到端加密密码。");
+      throw new Error(t.encryptedFilePassword);
     }
     const key = await this.deriveKey(password, saltBase64);
     const full = new Uint8Array(encrypted);
@@ -236,7 +239,7 @@ export class E2EEEngine {
         toArrayBuffer(body)
       );
     } catch {
-      throw new Error("端到端解密失败：加密密码不正确或云端数据已损坏。");
+      throw new NonRetryableError(t.decryptionFailed);
     }
   }
 }
