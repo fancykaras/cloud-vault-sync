@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { App, ButtonComponent, Modal, Notice, TFile } from "obsidian";
 import type CloudVaultSyncPlugin from "../main";
 import { exportPairingCode, importPairingCode } from "../crypto/pairing";
@@ -28,7 +29,7 @@ class ConfirmActionModal extends Modal {
 
     const row = contentEl.createDiv({ cls: "cvs-action-row" });
     new ButtonComponent(row)
-      .setButtonText("取消")
+      .setButtonText(t.cancel)
       .onClick(() => this.close());
 
     new ButtonComponent(row)
@@ -66,10 +67,10 @@ export class DeviceAuthModal extends Modal {
     this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: `${this.providerLabel} 设备授权登录` });
+    contentEl.createEl("h2", { text: t.deviceAuthTitle(this.providerLabel) });
 
     contentEl.createEl("p", {
-      text: "请通过以下任一方式完成账号授权，授权完成后本窗口会自动检测并完成登录：",
+      text: t.deviceAuthHelp,
       cls: "cvs-card-sub",
     });
 
@@ -78,18 +79,18 @@ export class DeviceAuthModal extends Modal {
       qrWrap.createEl("img", {
         attr: {
           src: this.session.qrCodeUrl,
-          alt: "扫码授权二维码",
+          alt: t.qrAlt,
         },
       });
       qrWrap.createSpan({
-        text: "使用百度网盘 App 扫码直接授权",
+        text: t.scanQr,
         cls: "cvs-qr-caption",
       });
     }
 
     const codeCard = contentEl.createDiv({ cls: "cvs-card" });
     codeCard.createDiv({
-      text: "设备验证码（点击下方按钮复制后在网页中输入）：",
+      text: t.copyCodeHelp,
       cls: "cvs-card-sub",
     });
     codeCard.createDiv({
@@ -99,21 +100,21 @@ export class DeviceAuthModal extends Modal {
 
     const btnRow = codeCard.createDiv({ cls: "cvs-action-row" });
     new ButtonComponent(btnRow)
-      .setButtonText("📋 复制验证码")
+      .setButtonText(t.copyDeviceCode)
       .onClick(async () => {
         await navigator.clipboard.writeText(this.session.userCode);
-        new Notice("已复制验证码到剪贴板！");
+        new Notice(t.deviceCodeCopied);
       });
 
     new ButtonComponent(btnRow)
-      .setButtonText("🌐 打开验证网页")
+      .setButtonText(t.openVerification)
       .setCta()
       .onClick(() => {
         window.open(this.session.verificationUrl, "_blank");
       });
 
     const statusEl = contentEl.createDiv({
-      text: "⏳ 正在等待您在浏览器或手机 App 中确认授权...",
+      text: t.waitingForAuth,
       cls: "cvs-card-sub cvs-status-strong",
     });
 
@@ -123,7 +124,7 @@ export class DeviceAuthModal extends Modal {
     const tick = async () => {
       if (this.closed) return;
       if (Date.now() > deadline) {
-        statusEl.setText("❌ 验证码已过期，请关闭窗口重新发起授权。");
+        statusEl.setText(t.codeExpired);
         return;
       }
 
@@ -131,8 +132,8 @@ export class DeviceAuthModal extends Modal {
         const res = await this.pollFn(this.session.deviceCode);
         if (this.closed) return;
         if (res === "completed") {
-          statusEl.setText("✅ 授权成功！");
-          new Notice(`✅ ${this.providerLabel} 授权登录成功！`);
+          statusEl.setText(t.authComplete);
+          new Notice(t.providerAuthorized(this.providerLabel));
           this.onSuccess();
           this.close();
           return;
@@ -140,7 +141,7 @@ export class DeviceAuthModal extends Modal {
       } catch (err) {
         if (this.closed) return;
         const msg = err instanceof Error ? err.message : String(err);
-        statusEl.setText(`❌ 授权出错: ${msg}`);
+        statusEl.setText(t.authFailed(msg));
         return;
       }
 
@@ -188,15 +189,15 @@ export class PairingModal extends Modal {
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "📱 电脑 ↔ 手机 一键加密配对" });
+    contentEl.createEl("h2", { text: t.pairingTitle });
 
     const tabs = contentEl.createDiv({ cls: "cvs-provider-tabs" });
     const expBtn = tabs.createEl("button", {
-      text: "📤 生成配对码（本机已授权）",
+      text: t.exportPairing,
       cls: `cvs-tab-btn ${this.mode === "export" ? "is-active" : ""}`,
     });
     const impBtn = tabs.createEl("button", {
-      text: "📥 导入配对码（配置当前设备）",
+      text: t.importPairing,
       cls: `cvs-tab-btn ${this.mode === "import" ? "is-active" : ""}`,
     });
 
@@ -212,18 +213,18 @@ export class PairingModal extends Modal {
     if (this.mode === "export") {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "在电脑端完成 Google Drive 或百度网盘授权后，设置一个临时保护口令即可生成加密配对码（AES-256-GCM 加密）。将该配对码发送到手机并在手机端粘贴导入，即可免去在手机上繁琐输入密钥与网页授权！",
+        text: t.exportHelp,
         cls: "cvs-card-sub",
       });
 
       const pinInput = card.createEl("input", {
         type: "password",
-        placeholder: "设置临时保护口令（至少 4 位，如 8888）",
+        placeholder: t.temporaryPassphrase,
         cls: "cvs-full-input",
       });
 
       const outputArea = card.createEl("textarea", {
-        placeholder: "点击下方「生成加密配对码」后将在此显示...",
+        placeholder: t.pendingCode,
         cls: "cvs-mono-textarea",
         attr: {
           rows: "5",
@@ -233,7 +234,7 @@ export class PairingModal extends Modal {
 
       const actions = card.createDiv({ cls: "cvs-action-row" });
       new ButtonComponent(actions)
-        .setButtonText("🔐 生成加密配对码")
+        .setButtonText(t.generateCode)
         .setCta()
         .onClick(async () => {
           try {
@@ -243,44 +244,44 @@ export class PairingModal extends Modal {
             );
             outputArea.value = code;
             await navigator.clipboard.writeText(code);
-            new Notice("✅ 已生成并自动复制加密配对码到剪贴板！");
+            new Notice(t.pairingGenerated);
           } catch (err) {
             new Notice(`❌ ${err instanceof Error ? err.message : String(err)}`);
           }
         });
 
       new ButtonComponent(actions)
-        .setButtonText("📋 复制配对码")
+        .setButtonText(t.copyPairingCode)
         .onClick(async () => {
           if (!outputArea.value) {
-            new Notice("请先生成配对码。");
+            new Notice(t.generateFirst);
             return;
           }
           await navigator.clipboard.writeText(outputArea.value);
-          new Notice("已复制配对码！");
+          new Notice(t.pairingCopied);
         });
     } else {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "粘贴从另一台设备导出的 OCS-PAIR-V1: 开头配对码，并输入生成时设置的保护口令：",
+        text: t.importHelp,
         cls: "cvs-card-sub",
       });
 
       const codeArea = card.createEl("textarea", {
-        placeholder: "在此粘贴 OCS-PAIR-V1:... 配对码",
+        placeholder: t.pastePairingCode,
         cls: "cvs-mono-textarea",
         attr: { rows: "5" },
       });
 
       const pinInput = card.createEl("input", {
         type: "password",
-        placeholder: "输入生成配对码时设置的保护口令",
+        placeholder: t.pairingPassphrase,
         cls: "cvs-full-input",
       });
 
       const actions = card.createDiv({ cls: "cvs-action-row" });
       new ButtonComponent(actions)
-        .setButtonText("✅ 解密并导入配置")
+        .setButtonText(t.importSettings)
         .setCta()
         .onClick(async () => {
           try {
@@ -290,7 +291,7 @@ export class PairingModal extends Modal {
             );
             Object.assign(this.plugin.settings, imported);
             await this.plugin.saveSettings();
-            new Notice("✅ 配对配置导入成功！现在可以直接点击「立即同步」了。");
+            new Notice(t.pairingImported);
             this.onImported?.();
             this.close();
           } catch (err) {
@@ -336,17 +337,17 @@ export class SyncDashboardModal extends Modal {
       this.plugin.stateDB.providerStates[provider.id]?.lastSyncAt || 0;
     const lastSyncStr = state
       ? new Date(state).toLocaleString()
-      : "尚未执行过同步";
+      : t.neverSynced;
 
     const header = contentEl.createDiv({ cls: "cvs-card-header" });
     header.createEl("h2", {
-      text: "☁️ 云端同步控制中心",
+      text: t.dashboardTitle,
       cls: "cvs-title-reset",
     });
     header.createSpan({
       text: provider.isAuthenticated()
-        ? `已授权: ${provider.displayName}`
-        : `未授权: ${provider.displayName}`,
+        ? t.authorized(provider.displayName)
+        : t.unauthorized(provider.displayName),
       cls: `cvs-badge ${
         provider.isAuthenticated() ? "cvs-badge-ok" : "cvs-badge-warn"
       }`,
@@ -354,9 +355,11 @@ export class SyncDashboardModal extends Modal {
 
     const topCard = contentEl.createDiv({ cls: "cvs-card" });
     topCard.createDiv({
-      text: `当前设备：${this.plugin.syncEngine.getEffectiveDeviceName()}  |  上次同步：${lastSyncStr}  |  加密：${
-        this.plugin.settings.encryption.enabled ? "🔒 E2EE 已开启" : "🔓 明文同步"
-      }`,
+      text: t.deviceInfo(
+        this.plugin.syncEngine.getEffectiveDeviceName(),
+        lastSyncStr,
+        this.plugin.settings.encryption.enabled ? t.encrypted : t.unencrypted
+      ),
       cls: "cvs-card-sub",
     });
 
@@ -368,15 +371,15 @@ export class SyncDashboardModal extends Modal {
 
     this.statusTextEl = topCard.createDiv({
       text: this.plugin.syncEngine.isSyncing()
-        ? "🔄 正在同步中..."
-        : "就绪：点击下方按钮开始双向增量同步或预览变更",
+        ? t.syncingNow
+        : t.dashboardReady,
       cls: "cvs-card-sub",
     });
 
     const btnRow = topCard.createDiv({ cls: "cvs-action-row" });
 
     new ButtonComponent(btnRow)
-      .setButtonText("🔄 立即同步")
+      .setButtonText(t.runSync)
       .setCta()
       .onClick(async () => {
         this.plannedPreview = null;
@@ -385,7 +388,7 @@ export class SyncDashboardModal extends Modal {
       });
 
     new ButtonComponent(btnRow)
-      .setButtonText("🔍 预览变更")
+      .setButtonText(t.previewChanges)
       .onClick(async () => {
         try {
           const { actions } = await this.plugin.syncEngine.previewChanges(
@@ -395,20 +398,20 @@ export class SyncDashboardModal extends Modal {
           this.renderLogsSection();
         } catch (err) {
           new Notice(
-            `❌ 预览失败: ${err instanceof Error ? err.message : String(err)}`
+            t.previewFailed(err instanceof Error ? err.message : String(err))
           );
         }
       });
 
     new ButtonComponent(btnRow)
-      .setButtonText("🕘 历史与恢复")
+      .setButtonText(t.historyButton)
       .onClick(() => {
         this.close();
         new VersionHistoryModal(this.app, this.plugin).open();
       });
 
     new ButtonComponent(btnRow)
-      .setButtonText("📱 设备配对码")
+      .setButtonText(t.pairingButton)
       .onClick(() => {
         new PairingModal(this.app, this.plugin, "export").open();
       });
@@ -416,19 +419,19 @@ export class SyncDashboardModal extends Modal {
     // Advanced Force Push / Pull Row
     const advDetails = contentEl.createEl("details", { cls: "cvs-guide" });
     advDetails.createEl("summary", {
-      text: "高级操作（强制覆盖推送 / 强制拉取 / 清空本地同步缓存）",
+      text: t.advancedActions,
     });
     const advRow = advDetails.createDiv({ cls: "cvs-action-row" });
 
     new ButtonComponent(advRow)
-      .setButtonText("⬆️ 强制以本机为准推送到云端")
+      .setButtonText(t.forceUpload)
       .setClass("mod-warning")
       .onClick(() => {
         new ConfirmActionModal(
           this.app,
-          "确认强制推送到云端",
-          "确认以当前设备的本地文件为准强制覆盖云端吗？（云端多出的文件将被移入回收站或删除）",
-          "确认强制推送",
+          t.forceUploadTitle,
+          t.forceUploadWarning,
+          t.confirmForceUpload,
           async () => {
             await this.plugin.triggerSync("manual", "force-push");
             this.renderLogsSection();
@@ -437,14 +440,14 @@ export class SyncDashboardModal extends Modal {
       });
 
     new ButtonComponent(advRow)
-      .setButtonText("⬇️ 强制以云端为准拉取到本地")
+      .setButtonText(t.forceDownload)
       .setClass("mod-warning")
       .onClick(() => {
         new ConfirmActionModal(
           this.app,
-          "确认强制从云端拉取",
-          "确认以云端文件为准强制覆盖本机吗？（本机未上传的新文件将被移入回收站）",
-          "确认强制拉取",
+          t.forceDownloadTitle,
+          t.forceDownloadWarning,
+          t.confirmForceDownload,
           async () => {
             await this.plugin.triggerSync("manual", "force-pull");
             this.renderLogsSection();
@@ -453,14 +456,14 @@ export class SyncDashboardModal extends Modal {
       });
 
     new ButtonComponent(advRow)
-      .setButtonText("🧹 重置本机同步基线")
+      .setButtonText(t.resetBaseline)
       .onClick(async () => {
         this.plugin.stateDB.providerStates[provider.id] = {
           lastSyncAt: 0,
           files: {},
         };
         await this.plugin.saveStateDB();
-        new Notice("已重置本机同步基线记录（不会删除任何本地或云端文件）。");
+        new Notice(t.baselineReset);
         this.render();
       });
 
@@ -498,11 +501,11 @@ export class SyncDashboardModal extends Modal {
         cls: "cvs-card-header",
       });
       titleRow.createEl("h3", {
-        text: `🔍 待同步变更预览 (${this.plannedPreview.length} 项)`,
+        text: t.previewTitle(this.plannedPreview.length),
         cls: "cvs-card-title",
       });
       new ButtonComponent(titleRow)
-        .setButtonText("返回活动日志")
+        .setButtonText(t.backToLog)
         .onClick(() => {
           this.plannedPreview = null;
           this.renderLogsSection();
@@ -511,7 +514,7 @@ export class SyncDashboardModal extends Modal {
       const list = this.logContainerEl.createDiv({ cls: "cvs-log-list" });
       if (this.plannedPreview.length === 0) {
         list.createDiv({
-          text: "🎉 本地仓库与云端完全一致，无需任何传输！",
+          text: t.noChanges,
           cls: "cvs-card-sub cvs-center-empty",
         });
         return;
@@ -534,12 +537,12 @@ export class SyncDashboardModal extends Modal {
       cls: "cvs-card-header",
     });
     logHeader.createEl("h3", {
-      text: `📋 最近同步活动日志 (${this.plugin.stateDB.recentLogs.length})`,
+      text: t.activityTitle(this.plugin.stateDB.recentLogs.length),
       cls: "cvs-card-title",
     });
     if (this.plugin.stateDB.recentLogs.length > 0) {
       new ButtonComponent(logHeader)
-        .setButtonText("清空日志")
+        .setButtonText(t.clearLog)
         .onClick(async () => {
           this.plugin.stateDB.recentLogs = [];
           await this.plugin.saveStateDB();
@@ -550,7 +553,7 @@ export class SyncDashboardModal extends Modal {
     const list = this.logContainerEl.createDiv({ cls: "cvs-log-list" });
     if (this.plugin.stateDB.recentLogs.length === 0) {
       list.createDiv({
-        text: "暂无同步记录",
+        text: t.noActivity,
         cls: "cvs-card-sub cvs-center-empty",
       });
       return;
@@ -580,24 +583,24 @@ export class SyncDashboardModal extends Modal {
   private actionLabel(action: string): string {
     switch (action) {
       case "upload":
-        return "↑ 上传";
+        return t.uploadAction;
       case "download":
-        return "↓ 下载";
+        return t.downloadAction;
       case "merge":
-        return "⇄ 智能合并";
+        return t.mergeAction;
       case "conflict":
       case "conflict-copy":
-        return "⚠️ 冲突副本";
+        return t.conflictAction;
       case "delete-local":
-        return "🗑️ 本地删除";
+        return t.deleteLocalAction;
       case "delete-remote":
-        return "🗑️ 云端删除";
+        return t.deleteRemoteAction;
       case "update-baseline":
-        return "✓ 对齐基线";
+        return t.baselineAction;
       case "error":
-        return "❌ 错误";
+        return t.errorAction;
       default:
-        return "ℹ️ 信息";
+        return t.infoAction;
     }
   }
 
@@ -650,7 +653,7 @@ export class VersionHistoryModal extends Modal {
     this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "🕘 云端版本历史与误删文件恢复" });
+    contentEl.createEl("h2", { text: t.historyTitle });
 
     const activeFile = this.app.workspace.getActiveFile();
     const targetPath = this.initialPath || activeFile?.path;
@@ -658,11 +661,11 @@ export class VersionHistoryModal extends Modal {
     if (targetPath) {
       const filterTabs = contentEl.createDiv({ cls: "cvs-provider-tabs" });
       const curBtn = filterTabs.createEl("button", {
-        text: `📄 当前文件 (${targetPath.split("/").pop()})`,
+        text: t.currentFile(targetPath.split("/").pop()),
         cls: `cvs-tab-btn ${this.filterCurrentFileOnly ? "is-active" : ""}`,
       });
       const allBtn = filterTabs.createEl("button", {
-        text: "🗂️ 全库历史与已删回收站",
+        text: t.vaultHistory,
         cls: `cvs-tab-btn ${!this.filterCurrentFileOnly ? "is-active" : ""}`,
       });
 
@@ -692,14 +695,14 @@ export class VersionHistoryModal extends Modal {
     const provider = this.plugin.getActiveProvider();
     if (!provider.isAuthenticated()) {
       bodyEl.createDiv({
-        text: "请先完成云盘账号授权后再查询云端历史版本。",
+        text: t.authorizeForHistory,
         cls: "cvs-card-sub",
       });
       return;
     }
 
     const loading = bodyEl.createDiv({
-      text: `⏳ 正在从 ${provider.displayName} 加载历史快照与回收站记录...`,
+      text: t.loadingHistory(provider.displayName),
       cls: "cvs-card-sub",
     });
 
@@ -711,14 +714,14 @@ export class VersionHistoryModal extends Modal {
       loading.remove();
     } catch (err) {
       loading.setText(
-        `❌ 加载失败: ${err instanceof Error ? err.message : String(err)}`
+        t.loadFailed(err instanceof Error ? err.message : String(err))
       );
       return;
     }
 
     if (this.items.length === 0) {
       bodyEl.createDiv({
-        text: "暂无云端历史快照或已删除文件记录。",
+        text: t.noHistory,
         cls: "cvs-card-sub cvs-center-empty",
       });
       return;
@@ -732,14 +735,14 @@ export class VersionHistoryModal extends Modal {
 
       const left = row.createDiv();
       left.createSpan({
-        text: item.kind === "deleted" ? "🗑️ 回收站" : "🕒 历史版本",
+        text: item.kind === "deleted" ? t.trash : t.history,
         cls: `cvs-badge cvs-mr-6 ${
           item.kind === "deleted" ? "cvs-badge-warn" : "cvs-badge-info"
         }`,
       });
       left.createSpan({ text: item.originalPath, cls: "cvs-log-path" });
       left.createDiv({
-        text: `设备: ${item.device}  |  大小: ${formatBytes(item.size)}`,
+        text: t.snapshotInfo(item.device, formatBytes(item.size)),
         cls: "cvs-card-sub cvs-detail-text",
       });
 
@@ -768,7 +771,7 @@ export class VersionHistoryModal extends Modal {
     });
 
     const status = card.createDiv({
-      text: "⏳ 正在读取快照内容...",
+      text: t.readingSnapshot,
       cls: "cvs-card-sub",
     });
 
@@ -790,19 +793,19 @@ export class VersionHistoryModal extends Modal {
         card.createDiv({
           text:
             text.slice(0, 8000) +
-            (text.length > 8000 ? "\n...(预览已截断)" : ""),
+            (text.length > 8000 ? t.truncated : ""),
           cls: "cvs-history-preview",
         });
       } else {
         card.createDiv({
-          text: `二进制文件（大小: ${formatBytes(plainBuf.byteLength)}），支持直接恢复到本地仓库。`,
+          text: t.binaryPreview(formatBytes(plainBuf.byteLength)),
           cls: "cvs-card-sub",
         });
       }
 
       const actions = card.createDiv({ cls: "cvs-action-row" });
       new ButtonComponent(actions)
-        .setButtonText("♻️ 恢复并覆盖原文件")
+        .setButtonText(t.restoreOriginal)
         .setCta()
         .onClick(async () => {
           await this.plugin.syncEngine.writeLocalBinary(
@@ -810,7 +813,7 @@ export class VersionHistoryModal extends Modal {
             plainBuf,
             Date.now()
           );
-          new Notice(`✅ 已恢复文件: ${item.originalPath}`);
+          new Notice(t.fileRestored(item.originalPath));
           const f = this.app.vault.getAbstractFileByPath(item.originalPath);
           if (f instanceof TFile) {
             await this.app.workspace.getLeaf(false).openFile(f);
@@ -819,7 +822,7 @@ export class VersionHistoryModal extends Modal {
         });
 
       new ButtonComponent(actions)
-        .setButtonText("📄 恢复为新副本文件")
+        .setButtonText(t.restoreCopy)
         .onClick(async () => {
           const dot = item.originalPath.lastIndexOf(".");
           const copyPath =
@@ -831,12 +834,12 @@ export class VersionHistoryModal extends Modal {
             plainBuf,
             Date.now()
           );
-          new Notice(`✅ 已另存恢复副本: ${copyPath}`);
+          new Notice(t.copyRestored(copyPath));
           this.close();
         });
     } catch (err) {
       status.setText(
-        `❌ 快照读取或解密失败: ${err instanceof Error ? err.message : String(err)}`
+        t.snapshotFailed(err instanceof Error ? err.message : String(err))
       );
     }
   }

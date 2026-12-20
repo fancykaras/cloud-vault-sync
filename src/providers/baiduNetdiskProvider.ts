@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { NonRetryableError } from "../errors";
 import { requestUrl } from "obsidian";
 import { BaiduNetdiskAuthConfig, RemoteFileEntry } from "../types";
 import { BAIDU_SLICE_BYTES, computeBaiduBlockMd5List } from "../crypto/md5";
@@ -110,7 +112,7 @@ interface BaiduFileManagerResponse {
 
 export class BaiduNetdiskProvider implements CloudStorageProvider {
   readonly id = "baidunetdisk" as const;
-  readonly displayName = "百度网盘";
+  readonly displayName = t.baiduName;
 
   private tokenMutex = new AsyncMutex();
   private fsIdCache = new Map<string, string>(); // fullRemotePath -> fs_id
@@ -163,7 +165,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
   async startDeviceCodeFlow(): Promise<DeviceCodeSession> {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim() || !cfg.secretKey.trim()) {
-      throw new Error("请先填写百度网盘开放平台的 AppKey 与 SecretKey。");
+      throw new Error(t.baiduCredentialsRequired);
     }
 
     const params = new URLSearchParams({
@@ -181,7 +183,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const data = resp.json as BaiduDeviceCodeResponse | undefined;
     if (resp.status >= 400 || data?.error || !data?.device_code || !data?.user_code) {
       throw new Error(
-        `获取百度网盘设备码失败: ${data?.error_description || resp.text}`
+        t.baiduDeviceCodeFailed(data?.error_description || resp.text)
       );
     }
 
@@ -229,7 +231,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       return "pending";
     }
     throw new Error(
-      `百度设备码授权失败: ${data?.error_description || errCode || resp.text}`
+      t.baiduDeviceAuthFailed(data?.error_description || errCode || resp.text)
     );
   }
 
@@ -239,7 +241,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
   getOobAuthorizeUrl(): string {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim()) {
-      throw new Error("请先填写百度网盘开放平台 AppKey。");
+      throw new Error(t.baiduKeyRequired);
     }
     const params = new URLSearchParams({
       response_type: "code",
@@ -253,7 +255,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
   async exchangeOobCode(rawCode: string): Promise<void> {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim() || !cfg.secretKey.trim()) {
-      throw new Error("请先填写百度网盘 AppKey 与 SecretKey。");
+      throw new Error(t.baiduKeysRequired);
     }
 
     let code = rawCode.trim();
@@ -262,7 +264,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       if (match) code = decodeURIComponent(match[1]);
     }
     if (!code) {
-      throw new Error("请输入有效的百度网盘授权码 (Authorization Code)。");
+      throw new Error(t.baiduInvalidCode);
     }
 
     const params = new URLSearchParams({
@@ -282,7 +284,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const data = resp.json as BaiduTokenResponse | undefined;
     if (resp.status >= 400 || data?.error || !data?.access_token) {
       throw new Error(
-        `换取百度网盘 Token 失败: ${data?.error_description || resp.text}`
+        t.baiduTokenFailed(data?.error_description || resp.text)
       );
     }
 
@@ -319,7 +321,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         if (cfg.accessToken && cfg.expiresAt === 0) {
           return cfg.accessToken;
         }
-        throw new Error("百度网盘尚未授权或凭证已过期，请在设置中完成授权。");
+        throw new NonRetryableError(t.baiduSignInRequired);
       }
 
       const params = new URLSearchParams({
@@ -338,9 +340,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       const data = resp.json as BaiduTokenResponse | undefined;
       if (resp.status >= 400 || data?.error || !data?.access_token) {
         throw new Error(
-          `刷新百度网盘 Access Token 失败: ${
-            data?.error_description || resp.text
-          }`
+          t.baiduRefreshFailed(data?.error_description || resp.text)
         );
       }
 
@@ -370,11 +370,11 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const uData = uResp.json as BaiduUserInfoResponse | undefined;
     if (uResp.status >= 400 || (uData?.errno && uData.errno !== 0)) {
       throw new Error(
-        `查询百度网盘用户信息失败 (errno ${uData?.errno}): ${uResp.text}`
+        t.baiduAccountFailed(uData?.errno, uResp.text)
       );
     }
 
-    const name = uData?.netdisk_name || uData?.baidu_name || "百度网盘用户";
+    const name = uData?.netdisk_name || uData?.baidu_name || t.baiduUser;
     const cfg = this.getConfig();
     if (name && name !== cfg.userName) {
       await this.onSaveConfig({ ...cfg, userName: name });
@@ -407,7 +407,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         userDisplay: info.name,
         quotaUsedBytes: info.used,
         quotaTotalBytes: info.total,
-        message: `连接成功！同步路径: ${this.getRemoteBasePath()}`,
+        message: t.baiduConnected(this.getRemoteBasePath()),
       };
     } catch (err) {
       return {
@@ -451,7 +451,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const errno = createData?.errno;
     if (errno !== 0 && errno !== -8) {
       throw new Error(
-        `无法在百度网盘创建目录 "${fullDirPath}" (errno=${errno})。请确认「应用目录名称」与百度网盘开放平台控制台注册的名称完全一致！`
+        t.baiduCreateFolderFailed(fullDirPath, errno)
       );
     }
   }
@@ -468,7 +468,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     let hasMore = true;
 
     while (hasMore) {
-      const resp = await withRetry("百度网盘递归列表", async () => {
+      const resp = await withRetry(t.baiduListFiles, async () => {
         const token = await this.ensureValidToken();
         const params = new URLSearchParams({
           method: "listall",
@@ -488,7 +488,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         const parsed = r.json as BaiduFileListResponse | undefined;
         if (parsed?.errno === 31034) {
           await sleepMs(1500);
-          throw new Error("百度网盘接口频率限制 (31034)，正在重试...");
+          throw new Error(t.baiduRateLimited);
         }
         return r;
       });
@@ -556,7 +556,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         const errno = data?.errno;
         if (errno === -9) break;
         if (errno && errno !== 0) {
-          throw new Error(`百度网盘读取目录失败 (errno=${errno}): ${dir}`);
+          throw new Error(t.baiduListFailed(errno, dir));
         }
 
         const list: BaiduFileEntryRaw[] = data?.list || [];
@@ -603,7 +603,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const blockMd5s = computeBaiduBlockMd5List(uploadBuffer, BAIDU_SLICE_BYTES);
     const mtimeSec = Math.max(1, Math.floor(mtime / 1000));
 
-    return withRetry(`百度网盘上传 ${remotePath}`, async () => {
+    return withRetry(t.baiduUpload(remotePath), async () => {
       const token = await this.ensureValidToken();
 
       // Stage 1: precreate
@@ -631,7 +631,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       const preJson = preResp.json as BaiduPrecreateResponse | undefined;
       if (preResp.status >= 400 || (preJson?.errno && preJson.errno !== 0)) {
         throw new Error(
-          `百度网盘预上传失败 (errno=${preJson?.errno}): ${preResp.text}`
+          t.baiduPreUploadFailed(preJson?.errno, preResp.text)
         );
       }
 
@@ -699,7 +699,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
           (partJson?.error_code && partJson.error_code !== 0)
         ) {
           throw new Error(
-            `百度网盘分片 #${partSeq} 上传失败: ${partResp.text}`
+            t.baiduChunkFailed(partSeq, partResp.text)
           );
         }
       }
@@ -732,7 +732,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         (createJson?.errno && createJson.errno !== 0)
       ) {
         throw new Error(
-          `百度网盘合并文件失败 (errno=${createJson?.errno}): ${createResp.text}`
+          t.baiduAssemblyFailed(createJson?.errno, createResp.text)
         );
       }
 
@@ -762,10 +762,10 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
       fsId = await this.resolveFsIdByPath(fullPath);
     }
     if (!fsId) {
-      throw new Error(`百度网盘中找不到文件: ${fullPath}`);
+      throw new Error(t.baiduFileMissing(fullPath));
     }
 
-    const raw = await withRetry(`百度网盘下载 ${remotePath}`, async () => {
+    const raw = await withRetry(t.baiduDownload(remotePath), async () => {
       const token = await this.ensureValidToken();
       const metaParams = new URLSearchParams({
         method: "filemetas",
@@ -786,7 +786,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         (metaJson?.errno && metaJson.errno !== 0)
       ) {
         throw new Error(
-          `获取百度网盘下载链接失败 (errno=${metaJson?.errno}): ${metaResp.text}`
+          t.baiduDownloadLinkFailed(metaJson?.errno, metaResp.text)
         );
       }
 
@@ -796,9 +796,9 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         const refreshed = await this.resolveFsIdByPath(fullPath);
         if (refreshed && refreshed !== fsId) {
           fsId = refreshed;
-          throw new Error("fs_id 已更新，正在重新获取下载直链...");
+          throw new Error(t.baiduIdChanged);
         }
-        throw new Error(`百度网盘未返回 dlink: ${remotePath}`);
+        throw new Error(t.baiduNoLink(remotePath));
       }
 
       const dlUrl = dlink.includes("?")
@@ -816,7 +816,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
 
       if (dlResp.status >= 400) {
         throw new Error(
-          `百度网盘下载文件内容失败 (${dlResp.status}): ${dlResp.text}`
+          t.baiduDownloadFailed(dlResp.status, dlResp.text)
         );
       }
 
@@ -890,7 +890,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
     const fullPath = this.toFullBaiduPath(remotePath);
     this.fsIdCache.delete(fullPath);
 
-    await withRetry(`百度网盘删除 ${remotePath}`, async () => {
+    await withRetry(t.baiduDelete(remotePath), async () => {
       const token = await this.ensureValidToken();
       const body = new URLSearchParams({
         async: "0",
@@ -913,7 +913,7 @@ export class BaiduNetdiskProvider implements CloudStorageProvider {
         resp.status >= 400 ||
         (errno && errno !== 0 && errno !== -9 && errno !== 12)
       ) {
-        throw new Error(`百度网盘删除失败 (errno=${errno}): ${resp.text}`);
+        throw new Error(t.baiduDeleteFailed(errno, resp.text));
       }
     });
   }

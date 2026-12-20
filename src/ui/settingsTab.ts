@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import {
   App,
   Notice,
@@ -246,21 +247,21 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "快速操作与当前状态",
+        heading: t.quickActions,
         cls: "cvs-setting-group",
         items: [
           {
             name: activeProv.isAuthenticated()
-              ? `当前已连接：${activeProv.displayName}`
-              : `尚未授权：${activeProv.displayName}`,
-            desc: `支持桌面端与手机端双向增量同步、三路智能合并、端到端 AES-256-GCM 加密、${configDirLabel} 配置同步与历史版本恢复。`,
+              ? t.connected(activeProv.displayName)
+              : t.notConnected(activeProv.displayName),
+            desc: t.overview(configDirLabel),
             aliases: ["sync now", "dashboard", "pairing", "history", "同步"],
             render: (setting: Setting) => {
               setting.settingEl.addClass("cvs-setting-item-multi");
               setting
                 .addButton((btn) =>
                   btn
-                    .setButtonText("立即同步")
+                    .setButtonText(t.syncNow)
                     .setCta()
                     .onClick(async () => {
                       await this.plugin.triggerSync("manual");
@@ -268,19 +269,19 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
                     })
                 )
                 .addButton((btn) =>
-                  btn.setButtonText("控制中心").onClick(() => {
+                  btn.setButtonText(t.dashboard).onClick(() => {
                     new SyncDashboardModal(this.app, this.plugin).open();
                   })
                 )
                 .addButton((btn) =>
-                  btn.setButtonText("设备配对码").onClick(() => {
+                  btn.setButtonText(t.devicePairing).onClick(() => {
                     new PairingModal(this.app, this.plugin, "export", () => {
                       this.update();
                     }).open();
                   })
                 )
                 .addButton((btn) =>
-                  btn.setButtonText("历史恢复").onClick(() => {
+                  btn.setButtonText(t.historyAndRestore).onClick(() => {
                     new VersionHistoryModal(this.app, this.plugin).open();
                   })
                 );
@@ -294,19 +295,19 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "1. 云存储服务商",
+        heading: t.providerSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "激活的云存储服务商",
-            desc: "选择使用 Google Drive 官方 API 或百度网盘开放平台 API 进行双向同步。",
+            name: t.activeProvider,
+            desc: t.providerHelp,
             aliases: ["provider", "google drive", "baidu netdisk", "百度网盘"],
             control: {
               type: "dropdown",
               key: "activeProvider",
               options: {
                 googledrive: "Google Drive API",
-                baidunetdisk: "百度网盘 API",
+                baidunetdisk: t.baiduApi,
               },
             },
           },
@@ -318,7 +319,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "Google Drive API 配置与授权",
+        heading: t.googleSetup,
         cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "googledrive",
         items: this.buildGoogleDriveItems(),
@@ -329,7 +330,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "百度网盘开放平台 API 配置与授权",
+        heading: t.baiduSetup,
         cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "baidunetdisk",
         items: this.buildBaiduNetdiskItems(),
@@ -340,52 +341,52 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "2. 同步模式、自动同步与冲突处理",
+        heading: t.syncSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "本设备显示名称",
-            desc: `留空则自动识别为 "${this.plugin.syncEngine.getEffectiveDeviceName()}"，用于标记历史版本和冲突副本来源。`,
+            name: t.deviceName,
+            desc: t.deviceNameHelp(this.plugin.syncEngine.getEffectiveDeviceName()),
             aliases: ["device name", "设备名"],
             control: {
               type: "text",
               key: "deviceName",
-              placeholder: "例如：我的台式机 / iPhone 16",
+              placeholder: t.deviceNamePlaceholder,
             },
           },
           {
-            name: "同步方向",
-            desc: "标准多端协作请保持「双向增量同步」。",
+            name: t.direction,
+            desc: t.directionHelp,
             aliases: ["sync direction", "bidirectional"],
             control: {
               type: "dropdown",
               key: "syncDirection",
               options: {
-                bidirectional: "双向同步（推荐）",
-                "push-only": "仅上传（本地→云端）",
-                "pull-only": "仅拉取（云端→本地）",
+                bidirectional: t.twoWay,
+                "push-only": t.pushOnly,
+                "pull-only": t.pullOnly,
               },
             },
           },
           {
-            name: "多端同时修改冲突解决策略",
-            desc: "「三路智能合并」会自动融合同一篇笔记不同段落的修改；若同一行发生重叠冲突则自动保留 .conflict 冲突副本，绝不丢失任何一端文字。",
+            name: t.conflictStrategy,
+            desc: t.conflictHelp,
             aliases: ["conflict", "merge", "三路合并"],
             control: {
               type: "dropdown",
               key: "conflictStrategy",
               options: {
-                "smart-merge": "三路智能合并（推荐）",
-                "keep-both": "保留双方冲突副本",
-                "newer-wins": "较新修改优先",
-                "local-wins": "本机优先",
-                "remote-wins": "云端优先",
+                "smart-merge": t.smartMerge,
+                "keep-both": t.keepBoth,
+                "newer-wins": t.preferNewer,
+                "local-wins": t.preferLocal,
+                "remote-wins": t.preferRemote,
               },
             },
           },
           {
-            name: "启动时自动同步",
-            desc: "打开软件或手机 App 就绪后自动拉取最新云端变更。",
+            name: t.syncOnStartup,
+            desc: t.startupHelp,
             aliases: ["startup sync", "auto sync"],
             control: {
               type: "toggle",
@@ -393,27 +394,27 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "后台定时自动同步间隔",
-            desc: "定期检查云端新内容并同步。",
+            name: t.interval,
+            desc: t.intervalHelp,
             aliases: ["interval", "schedule", "定时同步"],
             control: {
               type: "dropdown",
               key: "autoSync.intervalMinutes",
               options: {
-                "0": "关闭定时同步",
-                "1": "每 1 分钟",
-                "3": "每 3 分钟",
-                "5": "每 5 分钟（推荐）",
-                "10": "每 10 分钟",
-                "15": "每 15 分钟",
-                "30": "每 30 分钟",
-                "60": "每 60 分钟",
+                "0": t.off,
+                "1": t.oneMinute,
+                "3": t.threeMinutes,
+                "5": t.fiveMinutes,
+                "10": t.tenMinutes,
+                "15": t.fifteenMinutes,
+                "30": t.thirtyMinutes,
+                "60": t.sixtyMinutes,
               },
             },
           },
           {
-            name: "编辑笔记后实时自动同步（防抖）",
-            desc: "停止输入若干秒后自动在后台增量上传修改。",
+            name: t.syncOnChange,
+            desc: t.changeHelp,
             aliases: ["live sync", "debounce", "实时同步"],
             control: {
               type: "toggle",
@@ -421,8 +422,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "编辑防抖等待时间（秒）",
-            desc: "修改文件后静置多少秒触发同步（建议 8 ~ 30 秒）。",
+            name: t.debounce,
+            desc: t.debounceHelp,
             aliases: ["debounce seconds"],
             control: {
               type: "slider",
@@ -440,12 +441,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "3. 端到端加密 (E2EE - AES-256-GCM)",
+        heading: t.encryptionSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "开启端到端加密同步",
-            desc: "开启后所有笔记与附件在本机使用 PBKDF2 + AES-256-GCM 加密后再上传云端。使用百度网盘时强烈建议开启，既保护隐私又可避免网盘内容审查误拦。",
+            name: t.enableEncryption,
+            desc: t.encryptionHelp,
             aliases: ["e2ee", "encryption", "aes", "加密"],
             control: {
               type: "toggle",
@@ -453,13 +454,13 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "端到端加密密码",
-            desc: "请牢记此密码！电脑端和手机端必须填写完全相同的加密密码；插件会自动校验云端密钥指纹防止密码输错损坏数据。",
+            name: t.password,
+            desc: t.passwordHelp,
             aliases: ["encryption password", "e2ee password", "加密密码"],
             render: (setting: Setting) => {
-              setting.addText((t) => {
-                t.inputEl.type = "password";
-                t.setPlaceholder("输入端到端加密主密码")
+              setting.addText((field) => {
+                field.inputEl.type = "password";
+                field.setPlaceholder(t.passwordPlaceholder)
                   .setValue(this.plugin.settings.encryption.password)
                   .onChange(async (v) => {
                     this.plugin.settings.encryption.password = v;
@@ -476,12 +477,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: `4. 选择性同步与仓库配置 (${configDirLabel}) 同步`,
+        heading: t.selectiveSection(configDirLabel),
         cls: "cvs-setting-group",
         items: [
           {
-            name: "排除文件夹",
-            desc: "每行或用逗号分隔一个相对路径（例如：Archive, Private/Drafts）。",
+            name: t.excludedFolders,
+            desc: t.excludedFoldersHelp,
             aliases: ["exclude folders", "ignore", "排除目录"],
             control: {
               type: "textarea",
@@ -491,8 +492,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "单文件大小上限 (MB)",
-            desc: "超过此体积的大文件将自动跳过同步（填 0 表示不限制）。",
+            name: t.maxSize,
+            desc: t.maxSizeHelp,
             aliases: ["max file size", "文件大小"],
             control: {
               type: "number",
@@ -502,7 +503,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "同步图片文件 (png, jpg, svg, webp 等)",
+            name: t.syncImages,
             aliases: ["sync images", "图片"],
             control: {
               type: "toggle",
@@ -510,7 +511,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "同步音频文件 (mp3, m4a, wav 等)",
+            name: t.syncAudio,
             aliases: ["sync audio", "音频"],
             control: {
               type: "toggle",
@@ -518,7 +519,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "同步视频文件 (mp4, mov, webm 等)",
+            name: t.syncVideo,
             aliases: ["sync video", "视频"],
             control: {
               type: "toggle",
@@ -526,7 +527,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "同步 PDF 文档",
+            name: t.syncPdf,
             aliases: ["sync pdf"],
             control: {
               type: "toggle",
@@ -534,7 +535,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "同步其他所有类型附件",
+            name: t.syncOthers,
             aliases: ["sync other files", "附件"],
             control: {
               type: "toggle",
@@ -542,8 +543,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: `同步 ${configDirLabel} 仓库配置（主题、快捷键、插件）`,
-            desc: "已自动排除本插件本地授权凭证与各设备独立的窗口布局 (workspace.json / workspace-mobile.json)，确保电脑端和手机端互不干扰。",
+            name: t.syncConfig(configDirLabel),
+            desc: t.syncConfigHelp,
             aliases: ["sync config", "themes", "plugins", "配置同步"],
             control: {
               type: "toggle",
@@ -551,7 +552,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "↳ 同步编辑器、外观与快捷键设置",
+            name: t.syncMainSettings,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -559,7 +560,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "↳ 同步核心插件配置（日记、模板等）",
+            name: t.syncCore,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -567,7 +568,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "↳ 同步主题与 CSS 代码片段 (themes / snippets)",
+            name: t.syncThemes,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -575,7 +576,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "↳ 同步已安装的第三方社区插件与配置",
+            name: t.syncPlugins,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -590,12 +591,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "5. 云端版本历史与误删恢复",
+        heading: t.historySection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "保留文件修改历史快照",
-            desc: "覆盖更新文件前自动在云端 .cloud-sync/history 中归档旧版本，支持随时预览与一键回滚。",
+            name: t.keepVersions,
+            desc: t.keepVersionsHelp,
             aliases: ["version history", "snapshots", "版本历史"],
             control: {
               type: "toggle",
@@ -603,7 +604,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "单文件最多保留历史版本数",
+            name: t.maxVersions,
             aliases: ["max versions"],
             control: {
               type: "slider",
@@ -614,8 +615,8 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             },
           },
           {
-            name: "删除文件时备份至云端回收站 (.cloud-sync/trash)",
-            desc: "防止多端误删重要笔记，可在「历史恢复」面板中一键找回。",
+            name: t.keepDeleted,
+            desc: t.keepDeletedHelp,
             aliases: ["trash", "deleted files", "回收站"],
             control: {
               type: "toggle",
@@ -633,13 +634,13 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
 
     return [
       {
-        name: "Google Drive API 配置指南",
-        desc: "Google Cloud Console 新建项目 → 启用 Google Drive API → OAuth 同意屏幕添加自己为测试用户 → 创建「桌面应用」或「电视和输入受限设备」客户端 ID；手机端推荐使用顶部「设备配对码」一键导入。",
+        name: t.googleGuide,
+        desc: t.googleGuideHelp,
         searchable: false,
         render: (setting: Setting) => {
           if (gd.userEmail) {
             setting.descEl.createDiv({
-              text: `当前已绑定账号：${gd.userEmail}`,
+              text: t.connectedAccount(gd.userEmail),
               cls: "cvs-badge cvs-badge-ok cvs-mt-12",
             });
           }
@@ -656,12 +657,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
       },
       {
         name: "Google OAuth Client Secret",
-        desc: "桌面应用或电视设备客户端生成的密钥（纯 PKCE 公共客户端可留空）。",
+        desc: t.googleSecret,
         aliases: ["google client secret"],
         render: (setting: Setting) => {
-          setting.addText((t) => {
-            t.inputEl.type = "password";
-            t.setPlaceholder("GOCSPX-...")
+          setting.addText((field) => {
+            field.inputEl.type = "password";
+            field.setPlaceholder("GOCSPX-...")
               .setValue(gd.clientSecret)
               .onChange(async (v) => {
                 gd.clientSecret = v.trim();
@@ -671,21 +672,21 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "API 权限范围 (Scope)",
-        desc: "推荐使用 drive.file（仅访问本插件创建的同步目录，安全性更高且支持设备验证码模式）；若需读取您手动上传到云盘的外部文件可选 drive 全盘权限。",
+        name: t.driveScope,
+        desc: t.scopeHelp,
         aliases: ["drive scope", "drive.file"],
         control: {
           type: "dropdown",
           key: "googleDrive.scopeMode",
           options: {
-            "drive.file": "drive.file（推荐）",
-            drive: "drive（全盘权限）",
+            "drive.file": t.fileScope,
+            drive: t.fullScope,
           },
         },
       },
       {
-        name: "Google Drive 云端同步文件夹名称",
-        desc: "位于 Google Drive 根目录下的仓库专属文件夹名称（多台设备请保持同名）。",
+        name: t.driveFolder,
+        desc: t.driveFolderHelp,
         aliases: ["root folder", "云端目录"],
         control: {
           type: "text",
@@ -694,21 +695,21 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Google 账号授权与连接测试",
-        desc: "电脑端可一键浏览器回环登录；手机端支持设备验证码登录或配对码导入。",
+        name: t.googleAuthorization,
+        desc: t.googleAuthHelp,
         aliases: ["google login", "oauth", "authorize"],
         render: (setting: Setting) => {
           setting.settingEl.addClass("cvs-setting-item-multi");
           if (Platform.isDesktopApp) {
             setting.addButton((btn) =>
               btn
-                .setButtonText("电脑端一键授权")
+                .setButtonText(t.browserAuth)
                 .setCta()
                 .onClick(async () => {
                   try {
-                    new Notice("正在打开系统浏览器进行 Google 授权...");
+                    new Notice(t.openingBrowser);
                     await gdProvider.authorizeDesktopLoopback();
-                    new Notice("✅ Google Drive 授权成功！");
+                    new Notice(t.googleAuthorized);
                     this.update();
                   } catch (err) {
                     new Notice(
@@ -720,7 +721,7 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
           }
 
           setting.addButton((btn) =>
-            btn.setButtonText("设备验证码登录").onClick(async () => {
+            btn.setButtonText(t.deviceSignIn).onClick(async () => {
               try {
                 const session = await gdProvider.startDeviceCodeFlow();
                 new DeviceAuthModal(
@@ -739,31 +740,33 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
           );
 
           setting.addButton((btn) =>
-            btn.setButtonText("测试连接").onClick(async () => {
-              new Notice("正在测试 Google Drive 连接...");
+            btn.setButtonText(t.testConnection).onClick(async () => {
+              new Notice(t.testingDrive);
               const res = await gdProvider.testConnection();
               if (res.ok) {
                 new Notice(
-                  `✅ ${res.userDisplay} | 已用 ${formatBytes(
-                    res.quotaUsedBytes
-                  )} / ${formatBytes(res.quotaTotalBytes)}`
+                  t.quota(
+                    res.userDisplay,
+                    formatBytes(res.quotaUsedBytes),
+                    formatBytes(res.quotaTotalBytes)
+                  )
                 );
                 this.update();
               } else {
-                new Notice(`❌ 连接失败: ${res.message}`);
+                new Notice(t.connectionFailed(res.message));
               }
             })
           );
 
           if (gdProvider.isAuthenticated()) {
             setting.addButton((btn) =>
-              btn.setButtonText("退出授权").onClick(async () => {
+              btn.setButtonText(t.disconnect).onClick(async () => {
                 gd.accessToken = "";
                 gd.refreshToken = "";
                 gd.expiresAt = 0;
                 gd.userEmail = "";
                 await this.plugin.saveSettings();
-                new Notice("已清除本机 Google Drive 授权凭证。");
+                new Notice(t.googleDisconnected);
                 this.update();
               })
             );
@@ -771,22 +774,22 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "备用方式：PKCE 回调地址 / Code 手动粘贴",
-        desc: "手机浏览器使用桌面客户端登录并跳转到 127.0.0.1 时，直接复制地址栏完整链接粘贴到输入框提交即可。",
+        name: t.googleAlternative,
+        desc: t.googleAlternativeHelp,
         searchable: false,
         render: (setting: Setting) => {
           setting.settingEl.addClass("cvs-setting-item-inline-form");
           let pastedValue = "";
           setting
-            .addText((t) =>
-              t
-                .setPlaceholder("粘贴 http://127.0.0.1/?code=... 或 code")
+            .addText((field) =>
+              field
+                .setPlaceholder(t.redirectPlaceholder)
                 .onChange((v) => {
                   pastedValue = v;
                 })
             )
             .addButton((btn) =>
-              btn.setButtonText("打开授权页").onClick(async () => {
+              btn.setButtonText(t.openAuth).onClick(async () => {
                 try {
                   const url = await gdProvider.startManualPkceAuth();
                   window.open(url, "_blank");
@@ -799,12 +802,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             )
             .addButton((btn) =>
               btn
-                .setButtonText("提交")
+                .setButtonText(t.submit)
                 .setCta()
                 .onClick(async () => {
                   try {
                     await gdProvider.finishManualPkceAuth(pastedValue);
-                    new Notice("✅ Google Drive 授权成功！");
+                    new Notice(t.googleAuthorized);
                     this.update();
                   } catch (err) {
                     new Notice(
@@ -824,34 +827,34 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
 
     return [
       {
-        name: "百度网盘开放平台配置指南",
-        desc: `访问 pan.baidu.com/union 创建应用，获取 AppKey、SecretKey 及应用目录名称。当前完整云端同步路径：${bdProvider.getRemoteBasePath()}`,
+        name: t.baiduGuide,
+        desc: t.baiduGuideHelp(bdProvider.getRemoteBasePath()),
         searchable: false,
         render: (setting: Setting) => {
           if (bd.userName) {
             setting.descEl.createDiv({
-              text: `当前已绑定百度账号：${bd.userName}`,
+              text: t.baiduAccount(bd.userName),
               cls: "cvs-badge cvs-badge-ok cvs-mt-12",
             });
           }
         },
       },
       {
-        name: "百度网盘 AppKey (Client ID)",
+        name: t.baiduAppKey,
         aliases: ["baidu appkey"],
         control: {
           type: "text",
           key: "baiduNetdisk.appKey",
-          placeholder: "输入开放平台 AppKey",
+          placeholder: t.baiduAppKeyHint,
         },
       },
       {
-        name: "百度网盘 SecretKey (Client Secret)",
+        name: t.baiduSecret,
         aliases: ["baidu secretkey"],
         render: (setting: Setting) => {
-          setting.addText((t) => {
-            t.inputEl.type = "password";
-            t.setPlaceholder("输入开放平台 SecretKey")
+          setting.addText((field) => {
+            field.inputEl.type = "password";
+            field.setPlaceholder(t.baiduSecretHint)
               .setValue(bd.secretKey)
               .onChange(async (v) => {
                 bd.secretKey = v.trim();
@@ -861,18 +864,18 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "应用目录名称（对应 /apps/<应用名称>）",
-        desc: "必须与您在百度网盘开放平台控制台注册的应用目录名称完全一致，否则上传会报目录权限错误。",
+        name: t.appFolder,
+        desc: t.appFolderHelp,
         aliases: ["baidu app name", "apps"],
         control: {
           type: "text",
           key: "baiduNetdisk.appName",
-          placeholder: "例如：obsidian_sync",
+          placeholder: t.appFolderHint,
         },
       },
       {
-        name: "当前仓库子文件夹名称",
-        desc: `实际云端路径：${bdProvider.getRemoteBasePath()}（电脑端与手机端同步同一仓库时请保持一致）。`,
+        name: t.vaultSubfolder,
+        desc: t.subfolderHelp(bdProvider.getRemoteBasePath()),
         aliases: ["vault subfolder"],
         control: {
           type: "text",
@@ -881,21 +884,21 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "百度网盘授权与连接测试",
-        desc: "推荐使用扫码 / 设备验证码授权（手机端与电脑端均原生支持自动轮询登录）。",
+        name: t.baiduAuthorization,
+        desc: t.baiduAuthHelp,
         aliases: ["baidu login", "qrcode", "oauth"],
         render: (setting: Setting) => {
           setting.settingEl.addClass("cvs-setting-item-multi");
           setting.addButton((btn) =>
             btn
-              .setButtonText("扫码 / 验证码登录")
+              .setButtonText(t.qrAuth)
               .setCta()
               .onClick(async () => {
                 try {
                   const session = await bdProvider.startDeviceCodeFlow();
                   new DeviceAuthModal(
                     this.app,
-                    "百度网盘",
+                    t.baiduName,
                     session,
                     (code) => bdProvider.pollDeviceCodeToken(code),
                     () => this.update()
@@ -909,31 +912,33 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
           );
 
           setting.addButton((btn) =>
-            btn.setButtonText("测试连接与容量").onClick(async () => {
-              new Notice("正在测试百度网盘连接...");
+            btn.setButtonText(t.testQuota).onClick(async () => {
+              new Notice(t.testingBaidu);
               const res = await bdProvider.testConnection();
               if (res.ok) {
                 new Notice(
-                  `✅ ${res.userDisplay} | 已用 ${formatBytes(
-                    res.quotaUsedBytes
-                  )} / ${formatBytes(res.quotaTotalBytes)}`
+                  t.quota(
+                    res.userDisplay,
+                    formatBytes(res.quotaUsedBytes),
+                    formatBytes(res.quotaTotalBytes)
+                  )
                 );
                 this.update();
               } else {
-                new Notice(`❌ 连接失败: ${res.message}`);
+                new Notice(t.connectionFailed(res.message));
               }
             })
           );
 
           if (bdProvider.isAuthenticated()) {
             setting.addButton((btn) =>
-              btn.setButtonText("退出授权").onClick(async () => {
+              btn.setButtonText(t.disconnect).onClick(async () => {
                 bd.accessToken = "";
                 bd.refreshToken = "";
                 bd.expiresAt = 0;
                 bd.userName = "";
                 await this.plugin.saveSettings();
-                new Notice("已清除本机百度网盘授权凭证。");
+                new Notice(t.baiduDisconnected);
                 this.update();
               })
             );
@@ -941,20 +946,20 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "备用方式：OOB 网页授权码模式登录",
-        desc: "打开百度 OOB 授权网页后复制页面上显示的授权码并粘贴提交。",
+        name: t.baiduAlternative,
+        desc: t.baiduAlternativeHelp,
         searchable: false,
         render: (setting: Setting) => {
           setting.settingEl.addClass("cvs-setting-item-inline-form");
           let oobCode = "";
           setting
-            .addText((t) =>
-              t.setPlaceholder("粘贴百度授权码 Code").onChange((v) => {
+            .addText((field) =>
+              field.setPlaceholder(t.baiduCodeHint).onChange((v) => {
                 oobCode = v;
               })
             )
             .addButton((btn) =>
-              btn.setButtonText("打开 OOB 授权页").onClick(() => {
+              btn.setButtonText(t.openBaiduAuth).onClick(() => {
                 try {
                   window.open(bdProvider.getOobAuthorizeUrl(), "_blank");
                 } catch (err) {
@@ -966,12 +971,12 @@ export class CloudVaultSyncSettingTab extends PluginSettingTab {
             )
             .addButton((btn) =>
               btn
-                .setButtonText("提交")
+                .setButtonText(t.submit)
                 .setCta()
                 .onClick(async () => {
                   try {
                     await bdProvider.exchangeOobCode(oobCode);
-                    new Notice("✅ 百度网盘授权成功！");
+                    new Notice(t.baiduAuthorized);
                     this.update();
                   } catch (err) {
                     new Notice(

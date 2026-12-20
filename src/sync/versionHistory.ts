@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import {
   REMOTE_HISTORY_PREFIX,
   REMOTE_MANIFEST_PATH,
@@ -132,7 +133,7 @@ export class VersionHistoryManager {
         sepIdx > 0
           ? Number(filePart.slice(0, sepIdx)) || entry.mtime
           : entry.mtime;
-      const device = sepIdx > 0 ? filePart.slice(sepIdx + 2) : "未知设备";
+      const device = sepIdx > 0 ? filePart.slice(sepIdx + 2) : t.unknownDevice;
 
       items.push({
         historyRemotePath: remotePath,

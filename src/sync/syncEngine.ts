@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { App, Platform, TFile } from "obsidian";
 import {
   CloudVaultSyncSettings,
@@ -122,7 +123,7 @@ export class VaultSyncEngine {
     outPlannedActions?: PlannedSyncAction[]
   ): Promise<SyncRunSummary> {
     if (this.running) {
-      throw new Error("当前已有同步任务正在进行中，请稍候。");
+      throw new Error(t.syncAlreadyRunning);
     }
 
     this.running = true;
@@ -156,10 +157,10 @@ export class VaultSyncEngine {
       const provider = this.getProvider();
 
       if (!provider.isAuthenticated()) {
-        throw new Error(`${provider.displayName} 尚未完成账号授权，请先打开插件设置登录。`);
+        throw new Error(t.signInFirst(provider.displayName));
       }
 
-      emit("authenticating", `正在连接 ${provider.displayName}...`);
+      emit("authenticating", t.connecting(provider.displayName));
       await provider.ensureValidToken();
 
       const stateDB = this.getStateDB();
@@ -178,11 +179,11 @@ export class VaultSyncEngine {
       );
 
       // 1. Scan local vault (including `.obsidian` if enabled)
-      emit("scanning-local", "正在扫描本地仓库文件...");
+      emit("scanning-local", t.scanningLocal);
       const localMap = await this.scanLocalFiles(filter, baselineMap);
 
       // 2. Scan remote files + remote manifest
-      emit("scanning-remote", `正在获取 ${provider.displayName} 云端文件列表...`);
+      emit("scanning-remote", t.listingRemote(provider.displayName));
       const rawRemoteMap = await provider.listRemoteFiles();
       const { manifest, saltBase64 } = await this.loadAndVerifyRemoteManifest(
         provider,
@@ -198,7 +199,7 @@ export class VaultSyncEngine {
       );
 
       // 3. Plan actions across union of all paths (Local ∪ Remote ∪ Baseline)
-      emit("planning", "正在比对三方状态并生成同步计划...");
+      emit("planning", t.planning);
       const allPaths = new Set<string>([
         ...localMap.keys(),
         ...effectiveRemote.keys(),
@@ -229,7 +230,7 @@ export class VaultSyncEngine {
           else if (act.type === "delete-remote") summary.deletedRemote++;
         }
         summary.finishedAt = Date.now();
-        emit("done", `预览完成：共发现 ${planned.length} 项待同步变更`, planned.length, planned.length);
+        emit("done", t.previewComplete(planned.length), planned.length, planned.length);
         return summary;
       }
 
@@ -277,7 +278,7 @@ export class VaultSyncEngine {
           const task = actionable[idx];
           emit(
             "transferring",
-            `正在处理 (${completedTasks + 1}/${totalTasks}): ${task.path}`,
+            t.processing(completedTasks + 1, totalTasks, task.path),
             completedTasks,
             totalTasks,
             task.path
@@ -305,7 +306,7 @@ export class VaultSyncEngine {
             completedTasks++;
             emit(
               "transferring",
-              `已完成 (${completedTasks}/${totalTasks}): ${task.path}`,
+              t.processed(completedTasks, totalTasks, task.path),
               completedTasks,
               totalTasks,
               task.path
@@ -322,7 +323,7 @@ export class VaultSyncEngine {
 
       // 5. Upload updated remote manifest if anything changed on cloud
       if (manifestDirty || (!rawRemoteMap.has(REMOTE_MANIFEST_PATH) && Object.keys(manifest.files).length > 0)) {
-        emit("saving-manifest", "正在保存云端同步索引清单...");
+        emit("saving-manifest", t.savingManifest);
         manifest.updatedAt = Date.now();
         manifest.updatedByDevice = this.getEffectiveDeviceName();
         await this.saveRemoteManifest(
@@ -338,17 +339,22 @@ export class VaultSyncEngine {
       summary.finishedAt = Date.now();
       const doneMsg =
         summary.errors.length > 0
-          ? `同步完成（含 ${summary.errors.length} 个错误）：↑${summary.uploaded} ↓${summary.downloaded} ⇄${summary.merged}`
-          : `同步成功：上传 ${summary.uploaded}，下载 ${summary.downloaded}，合并 ${summary.merged}`;
+          ? t.completedWithErrors(
+            summary.errors.length,
+            summary.uploaded,
+            summary.downloaded,
+            summary.merged
+          )
+          : t.completed(summary.uploaded, summary.downloaded, summary.merged);
       emit("done", doneMsg, totalTasks, totalTasks);
       return summary;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       summary.errors.push(msg);
       summary.finishedAt = Date.now();
-      this.appendLog("error", "[同步引擎]", msg);
+      this.appendLog("error", t.engineLabel, msg);
       await this.saveStateDB().catch(() => undefined);
-      emit("error", `同步失败: ${msg}`);
+      emit("error", t.syncError(msg));
       throw err;
     } finally {
       this.running = false;
@@ -490,7 +496,7 @@ export class VaultSyncEngine {
     if (manifest.e2ee?.enabled) {
       if (!settings.encryption.enabled || !settings.encryption.password) {
         throw new Error(
-          "云端仓库已开启端到端加密 (E2EE)！请在插件设置中开启「端到端加密」并输入正确的加密密码后再同步。"
+          t.vaultEncrypted
         );
       }
       const valid = await this.e2ee.verifyVaultPassword(
@@ -500,13 +506,13 @@ export class VaultSyncEngine {
       );
       if (!valid) {
         throw new Error(
-          "端到端加密密码校验失败：您输入的加密密码与云端仓库不一致，已中止同步以保护数据安全。"
+          t.passwordMismatch
         );
       }
       saltBase64 = manifest.e2ee.saltBase64;
     } else if (settings.encryption.enabled) {
       if (!settings.encryption.password.trim()) {
-        throw new Error("您开启了端到端加密，但尚未设置加密密码！");
+        throw new Error(t.setPasswordFirst);
       }
       const created = await this.e2ee.createVaultVerifier(
         settings.encryption.password
@@ -622,17 +628,17 @@ export class VaultSyncEngine {
       // Force modes override normal incremental decisions
       if (forceMode === "force-push") {
         if (loc && (!rem || loc.sha256 !== rem.sha256)) {
-          actions.push({ path, type: "upload", reason: "强制推送本地版本到云端" });
+          actions.push({ path, type: "upload", reason: t.forceUploadReason });
         } else if (!loc && rem) {
-          actions.push({ path, type: "delete-remote", reason: "强制推送：本地已不存在" });
+          actions.push({ path, type: "delete-remote", reason: t.localMissingReason });
         }
         continue;
       }
       if (forceMode === "force-pull") {
         if (rem && (!loc || loc.sha256 !== rem.sha256)) {
-          actions.push({ path, type: "download", reason: "强制从云端拉取覆盖本地" });
+          actions.push({ path, type: "download", reason: t.forceDownloadReason });
         } else if (!rem && loc) {
-          actions.push({ path, type: "delete-local", reason: "强制拉取：云端已不存在" });
+          actions.push({ path, type: "delete-local", reason: t.cloudMissingReason });
         }
         continue;
       }
@@ -648,7 +654,7 @@ export class VaultSyncEngine {
             actions.push({
               path,
               type: "update-baseline",
-              reason: "两端内容哈希完全一致，更新同步基线",
+              reason: t.identicalReason,
             });
           }
           continue;
@@ -659,11 +665,11 @@ export class VaultSyncEngine {
 
         if (localChanged && !remoteChanged) {
           if (dir !== "pull-only") {
-            actions.push({ path, type: "upload", reason: "本地已修改" });
+            actions.push({ path, type: "upload", reason: t.localEditReason });
           }
         } else if (!localChanged && remoteChanged) {
           if (dir !== "push-only") {
-            actions.push({ path, type: "download", reason: "云端已更新" });
+            actions.push({ path, type: "download", reason: t.cloudEditReason });
           }
         } else {
           // Both changed (or both existed before first sync with different content)
@@ -675,13 +681,13 @@ export class VaultSyncEngine {
             actions.push({
               path,
               type: "merge",
-              reason: "两端同时编辑，执行三路智能合并",
+              reason: t.mergeReason,
             });
           } else {
             actions.push({
               path,
               type: "conflict",
-              reason: "两端均发生修改，按冲突策略处理",
+              reason: t.conflictReason,
             });
           }
         }
@@ -693,7 +699,7 @@ export class VaultSyncEngine {
         if (!base) {
           // Brand-new local file
           if (dir !== "pull-only") {
-            actions.push({ path, type: "upload", reason: "本地新增文件" });
+            actions.push({ path, type: "upload", reason: t.newLocalReason });
           }
         } else {
           // Existed in baseline, now missing on remote!
@@ -704,14 +710,14 @@ export class VaultSyncEngine {
               actions.push({
                 path,
                 type: "upload",
-                reason: "云端已删但本地有新修改，保留并重新上传本地修改",
+                reason: t.modifiedAfterCloudDelete,
               });
             }
           } else if (dir !== "push-only") {
             actions.push({
               path,
               type: "delete-local",
-              reason: "已在其他设备删除",
+              reason: t.deletedRemotely,
             });
           }
         }
@@ -723,7 +729,7 @@ export class VaultSyncEngine {
         if (!base) {
           // Brand-new remote file
           if (dir !== "push-only") {
-            actions.push({ path, type: "download", reason: "云端新增文件" });
+            actions.push({ path, type: "download", reason: t.newCloudReason });
           }
         } else {
           // Existed in baseline, now deleted locally!
@@ -734,14 +740,14 @@ export class VaultSyncEngine {
               actions.push({
                 path,
                 type: "download",
-                reason: "本地已删但云端有新修改，恢复云端最新版本",
+                reason: t.modifiedAfterLocalDelete,
               });
             }
           } else if (dir !== "pull-only") {
             actions.push({
               path,
               type: "delete-remote",
-              reason: "本地已删除，同步移除云端文件",
+              reason: t.deletedLocally,
             });
           }
         }
@@ -930,7 +936,7 @@ export class VaultSyncEngine {
           localText,
           remoteText,
           this.getEffectiveDeviceName(),
-          rem.updatedByDevice || "云端设备"
+          rem.updatedByDevice || t.cloudDevice
         );
 
         if (!merged.hasConflict) {
@@ -981,7 +987,7 @@ export class VaultSyncEngine {
           };
 
           summary.merged++;
-          this.appendLog("merge", path, "三路智能合并成功（两端非重叠修改已无损融合）");
+          this.appendLog("merge", path, t.mergeSuccess);
           return true;
         }
 
@@ -1189,7 +1195,7 @@ export class VaultSyncEngine {
       this.appendLog(
         "conflict-copy",
         conflictPath,
-        `已保留冲突副本（源自 ${path}）`
+        t.conflictSaved(path)
       );
     }
 

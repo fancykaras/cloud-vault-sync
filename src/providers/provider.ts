@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { NonRetryableError } from "../errors";
 import { CloudProviderType, RemoteFileEntry } from "../types";
 import { toArrayBuffer } from "../crypto/webcrypto";
 
@@ -105,10 +107,9 @@ export async function withRetry<T>(
       const msg = err instanceof Error ? err.message : String(err);
       // Do not retry permanent auth/password errors
       if (
+        err instanceof NonRetryableError ||
         msg.includes("invalid_grant") ||
-        msg.includes("invalid_client") ||
-        msg.includes("解密失败") ||
-        msg.includes("尚未授权")
+        msg.includes("invalid_client")
       ) {
         throw err;
       }
@@ -119,7 +120,7 @@ export async function withRetry<T>(
   }
   throw lastErr instanceof Error
     ? lastErr
-    : new Error(`${opName} 重试多次后失败: ${String(lastErr)}`);
+    : new Error(t.retriesFailed(opName, String(lastErr)));
 }
 
 export function formatBytes(bytes?: number): string {

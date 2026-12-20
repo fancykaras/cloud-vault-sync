@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { TFile } from "obsidian";
+import { messagesFor, t } from "../src/i18n";
+import { NonRetryableError } from "../src/errors";
+import { GoogleDriveProvider } from "../src/providers/googleDriveProvider";
 import { computeBaiduBlockMd5List, md5Hex } from "../src/crypto/md5";
 import {
   E2EEEngine,
@@ -19,6 +22,7 @@ import {
   CloudStorageProvider,
   ConnectionTestResult,
   normalizeVaultPath,
+  withRetry,
 } from "../src/providers/provider";
 import {
   CloudVaultSyncSettings,
@@ -230,7 +234,7 @@ async function runAllTests(): Promise<void> {
     assert.equal(blocks[0], md5Hex(multi.subarray(0, 1024)));
     assert.equal(blocks[1], md5Hex(multi.subarray(1024, 2048)));
     assert.equal(blocks[2], md5Hex(multi.subarray(2048, 2500)));
-    console.log("✓ [1/7] RFC 1321 MD5 & Baidu block_list MD5 passed");
+    console.log("✓ [1/8] RFC 1321 MD5 & Baidu block_list MD5 passed");
   }
 
   // 2. WebCrypto SHA-256, PKCE & AES-256-GCM E2EE (including 0-byte file!)
@@ -289,7 +293,7 @@ async function runAllTests(): Promise<void> {
       emptySha,
       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     );
-    console.log("✓ [2/7] WebCrypto SHA-256, PKCE & AES-256-GCM E2EE passed");
+    console.log("✓ [2/8] WebCrypto SHA-256, PKCE & AES-256-GCM E2EE passed");
   }
 
   // 3. PC <-> Mobile Encrypted Pairing Code Roundtrip
@@ -312,7 +316,7 @@ async function runAllTests(): Promise<void> {
     assert.equal(imported.encryption?.password, "vault_e2ee_pw");
 
     await assert.rejects(() => importPairingCode(code, "wrong_pin"));
-    console.log("✓ [3/7] Encrypted PC <-> Mobile pairing code passed");
+    console.log("✓ [3/8] Encrypted PC <-> Mobile pairing code passed");
   }
 
   // 4. 3-Way Line Merge Engine (Concurrent PC + Mobile Edits & CRLF Normalization)
@@ -359,7 +363,7 @@ async function runAllTests(): Promise<void> {
     const conflictMerge = mergeThreeWay("# 原始标题\n正文不变", collideA, collideB);
     assert.equal(conflictMerge.hasConflict, true);
     assert.ok(conflictMerge.mergedText.includes("<<<<<<<"));
-    console.log("✓ [4/7] 3-Way Smart Merge & CRLF/LF cross-platform handling passed");
+    console.log("✓ [4/8] 3-Way Smart Merge & CRLF/LF cross-platform handling passed");
   }
 
   // 5. Selective Sync & `.obsidian` Config Safety Filter
@@ -390,7 +394,7 @@ async function runAllTests(): Promise<void> {
       filter.shouldSyncPath(".obsidian/plugins/cloud-vault-sync/sync-state.json"),
       false
     );
-    console.log("✓ [5/7] Selective sync & .obsidian self-protection rules passed");
+    console.log("✓ [5/8] Selective sync & .obsidian self-protection rules passed");
   }
 
   // 6. Full E2E Two-Device (PC <-> Cloud <-> Mobile) Encrypted Bidirectional Sync + History Restore
@@ -510,7 +514,7 @@ async function runAllTests(): Promise<void> {
     );
     assert.equal(new TextDecoder().decode(restoredBuf), "手机随手记");
     console.log(
-      "✓ [6/7] Full 2-Device (PC <-> Cloud <-> Mobile) E2EE + 3-Way Merge + Trash Restore passed"
+      "✓ [6/8] Full 2-Device (PC <-> Cloud <-> Mobile) E2EE + 3-Way Merge + Trash Restore passed"
     );
   }
 
@@ -544,10 +548,47 @@ async function runAllTests(): Promise<void> {
         `Bundle must not contain static Node dependency ${forbidden} for Mobile compatibility`
       );
     }
-    console.log("✓ [7/7] Mobile bundle & manifest compatibility check passed");
+    console.log("✓ [7/8] Mobile bundle & manifest compatibility check passed");
   }
 
-  console.log("\n🎉 ALL 7 TEST SUITES PASSED!");
+  // 8. Locale selection, formatted messages and language-independent retry policy
+  {
+    const english = messagesFor("en");
+    const chinese = messagesFor("zh");
+    assert.equal(english.syncNow, "Sync now");
+    assert.equal(chinese.syncNow, "立即同步");
+    for (const locale of ["zh-CN", "zh-TW", "zh_Hant", "ZH"]) {
+      assert.equal(messagesFor(locale), chinese);
+    }
+    for (const locale of ["en-GB", "it", "fr", ""]) {
+      assert.equal(messagesFor(locale), english);
+    }
+    assert.deepEqual(Object.keys(english).sort(), Object.keys(chinese).sort());
+    for (const messages of [english, chinese]) {
+      assert.ok(messages.syncConfig(".custom").includes(".custom"));
+      assert.ok(messages.autoSyncComplete(3, 5).includes("↑3 ↓5"));
+      assert.ok(messages.processing(1, 2, "工作/Plan.md").includes("工作/Plan.md"));
+    }
+
+    // Missing credentials must stop immediately in either language, without HTTP.
+    const provider = new GoogleDriveProvider(
+      () => ({ ...DEFAULT_SETTINGS.googleDrive, clientId: "test" }),
+      async () => {}
+    );
+    let attempts = 0;
+    await assert.rejects(
+      withRetry("test", () => {
+        attempts++;
+        return provider.ensureValidToken();
+      }, 3, 0),
+      (error: unknown) =>
+        error instanceof NonRetryableError && error.message === t.googleSignInRequired
+    );
+    assert.equal(attempts, 1);
+    console.log("✓ [8/8] English and Chinese localization and retry handling passed");
+  }
+
+  console.log("\n🎉 ALL 8 TEST SUITES PASSED!");
 }
 
 runAllTests().catch((err) => {
