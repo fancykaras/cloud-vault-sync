@@ -28,7 +28,748 @@ __export(main_exports, {
   default: () => CloudVaultSyncPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian6 = require("obsidian");
+
+// src/i18n/index.ts
+var import_obsidian = require("obsidian");
+
+// src/i18n/en.ts
+var en = {
+  // main.ts
+  ribbonHint: "Open the sync dashboard. Shift-click to sync now.",
+  ready: "\u2601\uFE0F Cloud sync ready",
+  syncNowCommand: "Sync vault now",
+  dashboardCommand: "Open sync dashboard",
+  fileHistoryCommand: "View active file version history",
+  allHistoryCommand: "Browse version history and trash",
+  pairingCommand: "Export or import an encrypted pairing code",
+  switchProviderCommand: "Switch between Google Drive and Baidu Netdisk",
+  providerChanged: (provider) => `\u2601\uFE0F Sync provider switched to ${provider}`,
+  syncInProgress: "\u23F3 Sync is already in progress.",
+  authorizeFirst: (provider) => `\u26A0\uFE0F Authorize your ${provider} account in plugin settings first.`,
+  syncing: (completed, total) => `\u{1F504} Syncing ${completed}/${total}`,
+  errorsStatus: (count) => `\u26A0\uFE0F Sync errors: ${count}`,
+  errorsNotice: (count) => `\u26A0\uFE0F Sync finished with errors (${count}). Select the cloud icon for details.`,
+  upToDate: (provider) => `\u2705 ${provider} is up to date.`,
+  syncComplete: (uploaded, downloaded, merged) => `\u2705 Sync complete: \u2191${uploaded} \u2193${downloaded} \u21C4${merged}`,
+  conflictCount: (count) => ` \u26A0\uFE0F Conflicts: ${count}`,
+  autoSyncComplete: (uploaded, downloaded) => `\u2601\uFE0F Auto-sync complete: \u2191${uploaded} \u2193${downloaded}`,
+  mergeCount: (count) => ` \u21C4 Merged: ${count}`,
+  syncFailed: "\u26A0\uFE0F Sync failed",
+  syncFailedDetail: (message) => `\u274C Sync failed: ${message}`,
+  signedOutStatus: (provider) => `\u2601\uFE0F ${provider}: Not authorized`,
+  readyStatus: (provider) => `\u2601\uFE0F ${provider} ready`,
+  // pairing.ts
+  pairingPassphraseLength: "The pairing passphrase must be at least 4 characters.",
+  invalidPairingCode: "Invalid pairing code. It must start with \u201COCS-PAIR-V1:\u201D.",
+  enterPairingPassphrase: "Enter the passphrase used to generate the pairing code.",
+  damagedPairingCode: "The pairing code is damaged or incomplete.",
+  pairingDecryptFailed: "Could not decrypt the pairing code. Check the passphrase and make sure you copied the whole code.",
+  // webcrypto.ts
+  passwordMissing: "End-to-end encryption is enabled. Enter an encryption password first.",
+  encryptedFilePassword: "Cloud files are encrypted. Enter the end-to-end encryption password in plugin settings.",
+  decryptionFailed: "Decryption failed. The encryption password is incorrect or the cloud data is damaged.",
+  // baiduNetdiskProvider.ts
+  baiduName: "Baidu Netdisk",
+  baiduCredentialsRequired: "Enter the AppKey and SecretKey from the Baidu Netdisk Open Platform first.",
+  baiduDeviceCodeFailed: (message) => `Could not get a Baidu Netdisk device code: ${message}`,
+  baiduDeviceAuthFailed: (message) => `Baidu device code authorization failed: ${message}`,
+  baiduKeyRequired: "Enter the Baidu Netdisk Open Platform AppKey first.",
+  baiduKeysRequired: "Enter the Baidu Netdisk AppKey and SecretKey first.",
+  baiduInvalidCode: "Enter a valid Baidu Netdisk authorization code.",
+  baiduTokenFailed: (message) => `Baidu Netdisk token exchange failed: ${message}`,
+  baiduSignInRequired: "Baidu Netdisk is not authorized or its credentials have expired. Authorize it in settings.",
+  baiduRefreshFailed: (message) => `Could not refresh the Baidu Netdisk access token: ${message}`,
+  baiduAccountFailed: (code, message) => `Could not get Baidu Netdisk account information (errno ${code}): ${message}`,
+  baiduUser: "Baidu Netdisk user",
+  baiduConnected: (path) => `Connected. Sync path: ${path}`,
+  baiduCreateFolderFailed: (path, code) => `Could not create the Baidu Netdisk folder "${path}" (errno=${code}). Check that the app folder name exactly matches the name registered in the Baidu Netdisk Open Platform console.`,
+  baiduListFiles: "List Baidu Netdisk files recursively",
+  baiduRateLimited: "Baidu Netdisk API rate limit reached (31034). Retrying\u2026",
+  baiduListFailed: (code, path) => `Could not list the Baidu Netdisk folder (errno=${code}): ${path}`,
+  baiduUpload: (path) => `Upload ${path} to Baidu Netdisk`,
+  baiduPreUploadFailed: (code, message) => `Baidu Netdisk pre-upload failed (errno=${code}): ${message}`,
+  baiduChunkFailed: (index, message) => `Baidu Netdisk chunk #${index} upload failed: ${message}`,
+  baiduAssemblyFailed: (code, message) => `Baidu Netdisk file assembly failed (errno=${code}): ${message}`,
+  baiduFileMissing: (path) => `File not found on Baidu Netdisk: ${path}`,
+  baiduDownload: (path) => `Download ${path} from Baidu Netdisk`,
+  baiduDownloadLinkFailed: (code, message) => `Could not get the Baidu Netdisk download link (errno=${code}): ${message}`,
+  baiduIdChanged: "The file ID changed. Fetching a new download link\u2026",
+  baiduNoLink: (path) => `Baidu Netdisk returned no download link: ${path}`,
+  baiduDownloadFailed: (status, message) => `Could not download the Baidu Netdisk file (${status}): ${message}`,
+  baiduDelete: (path) => `Delete ${path} from Baidu Netdisk`,
+  baiduDeleteFailed: (code, message) => `Baidu Netdisk deletion failed (errno=${code}): ${message}`,
+  // googleDriveProvider.ts
+  desktopOnly: "Local browser callbacks work on desktop only. On mobile, use a device code or paste an authorization code or pairing code.",
+  googleClientIdRequired: "Enter the Google Cloud OAuth client ID first.",
+  localCallbackUnavailable: "This environment cannot listen for local HTTP callbacks. Use a device code or paste an authorization code.",
+  googleAuthFailedPage: "\u274C Google authorization was canceled or failed.",
+  googleWaiting: "Waiting for Google OAuth callback\u2026",
+  googleOAuthError: (message) => `Google OAuth error: ${message}`,
+  googleConnectedPage: "\u2705 Google Drive connected",
+  closeBrowserPage: "Close this tab and return to Obsidian.",
+  tokenFailedPage: "\u274C Token exchange failed",
+  googleTimeout: "Google authorization timed out after 3 minutes.",
+  startPkceFirst: "Select Open authorization page to start a PKCE session before pasting the code.",
+  pasteRedirectUrl: "Paste the full redirect URL or the value of its code parameter.",
+  googleTokenFailed: (status, message) => `Google token exchange failed (${status}): ${message}`,
+  googleMissingToken: (message) => `Google did not return an access token: ${message}`,
+  googleTvClientRequired: "Enter a Google OAuth client ID of type TVs and Limited Input devices.",
+  googleDeviceCodeFailed: (status, message) => `Google device code request failed (${status}): ${message}. Device authorization requires a client of type TVs and Limited Input devices.`,
+  deviceAuthFailed: (message) => `Device authorization failed: ${message}`,
+  googleClientIdMissing: "A Google Drive client ID is required.",
+  googleSignInRequired: "Google Drive is not authorized or the authorization has expired. Sign in again in settings.",
+  googleRefreshFailed: (status, message) => `Could not refresh the Google access token (${status}): ${message}`,
+  googleRefreshMissingToken: (message) => `The Google token refresh returned no access token: ${message}`,
+  googleAccountFailed: (status, message) => `Could not get Google Drive account information (${status}): ${message}`,
+  googleConnected: (folderId) => `Connected. Cloud folder ID: ${folderId}`,
+  googleCreateRootFailed: (status, message) => `Could not create the Google Drive root folder (${status}): ${message}`,
+  googleCreateFolderFailed: (path, status, message) => `Could not create subfolder "${path}" (${status}): ${message}`,
+  googleListFailed: (status, message) => `Could not list Google Drive files (${status}): ${message}`,
+  googleFileMissing: (path) => `File not found on Google Drive: ${path}`,
+  downloadFile: (path) => `Download ${path}`,
+  googleDownloadFailed: (status, message) => `Could not download the Google Drive file (${status}): ${message}`,
+  uploadFile: (path) => `Upload ${path}`,
+  googleUploadFailed: (status, message) => `Google Drive upload failed (${status}): ${message}`,
+  googleResumeFailed: (status, message) => `Could not start a resumable Google Drive upload (${status}): ${message}`,
+  googleMissingLocation: "Google Drive did not return a resumable upload URL in the Location header.",
+  uploadChunk: (path) => `Upload chunk for ${path}`,
+  googleChunkFailed: (status, message) => `Chunk upload failed (${status}): ${message}`,
+  deleteFile: (path) => `Delete ${path}`,
+  googleDeleteFailed: (status, message) => `Could not delete the Google Drive file (${status}): ${message}`,
+  // provider.ts
+  retriesFailed: (operation, message) => `${operation} failed after several attempts: ${message}`,
+  // merge3.ts
+  localChanges: "Local changes",
+  remoteChanges: "Cloud changes",
+  // syncEngine.ts
+  syncAlreadyRunning: "A sync is already in progress.",
+  signInFirst: (provider) => `${provider} is not authorized. Sign in in plugin settings first.`,
+  connecting: (provider) => `Connecting to ${provider}\u2026`,
+  scanningLocal: "Scanning local vault files\u2026",
+  listingRemote: (provider) => `Listing files in ${provider}\u2026`,
+  planning: "Comparing local, cloud, and baseline files to plan the sync\u2026",
+  previewComplete: (count) => `Preview complete. Pending changes: ${count}`,
+  processing: (completed, total, path) => `Processing (${completed}/${total}): ${path}`,
+  processed: (completed, total, path) => `Completed (${completed}/${total}): ${path}`,
+  savingManifest: "Saving the cloud sync index\u2026",
+  completedWithErrors: (errors, uploaded, downloaded, merged) => `Sync errors: ${errors}. Uploaded ${uploaded}, downloaded ${downloaded}, merged ${merged}.`,
+  completed: (uploaded, downloaded, merged) => `Sync complete. Uploaded ${uploaded}, downloaded ${downloaded}, merged ${merged}.`,
+  engineLabel: "[Sync engine]",
+  syncError: (message) => `Sync failed: ${message}`,
+  vaultEncrypted: "The cloud vault uses end-to-end encryption. Enable it in plugin settings and enter the correct password before syncing.",
+  passwordMismatch: "Sync stopped because the encryption password does not match the cloud vault.",
+  setPasswordFirst: "End-to-end encryption is enabled. Set an encryption password first.",
+  forceUploadReason: "Force upload the local version",
+  localMissingReason: "Force upload: the local file no longer exists",
+  forceDownloadReason: "Force download and overwrite the local file",
+  cloudMissingReason: "Force download: the cloud file no longer exists",
+  identicalReason: "Both copies are identical. Update the sync baseline.",
+  localEditReason: "Modified locally",
+  cloudEditReason: "Modified in the cloud",
+  mergeReason: "Edited on both devices. Attempt a three-way merge.",
+  conflictReason: "Modified on both devices. Apply the conflict policy.",
+  newLocalReason: "New local file",
+  modifiedAfterCloudDelete: "Deleted in the cloud and edited locally. Keep and upload the local edits.",
+  deletedRemotely: "Deleted on another device",
+  newCloudReason: "New cloud file",
+  modifiedAfterLocalDelete: "Deleted locally and edited in the cloud. Restore the latest cloud version.",
+  deletedLocally: "Deleted locally. Remove the cloud copy.",
+  cloudDevice: "Cloud device",
+  mergeSuccess: "Three-way merge complete. Combined the non-overlapping edits from both copies.",
+  conflictSaved: (path) => `Kept a conflict copy from ${path}`,
+  // versionHistory.ts
+  unknownDevice: "Unknown device",
+  // modals.ts
+  cancel: "Cancel",
+  deviceAuthTitle: (provider) => `${provider} device authorization`,
+  deviceAuthHelp: "Authorize your account using either method below. This window will detect when you finish signing in.",
+  qrAlt: "Authorization QR code",
+  scanQr: "Scan the QR code in the Baidu Netdisk app to authorize.",
+  copyCodeHelp: "Copy the device code below and enter it on the verification page.",
+  copyDeviceCode: "\u{1F4CB} Copy device code",
+  deviceCodeCopied: "Device code copied.",
+  openVerification: "\u{1F310} Open verification page",
+  waitingForAuth: "\u23F3 Waiting for you to confirm authorization in your browser or mobile app\u2026",
+  codeExpired: "\u274C The code expired. Close this window and start authorization again.",
+  authComplete: "\u2705 Authorization complete",
+  providerAuthorized: (provider) => `\u2705 ${provider} authorized`,
+  authFailed: (message) => `\u274C Authorization failed: ${message}`,
+  pairingTitle: "\u{1F4F1} Encrypted device pairing",
+  exportPairing: "\u{1F4E4} Generate pairing code on this authorized device",
+  importPairing: "\u{1F4E5} Import a pairing code to set up this device",
+  exportHelp: "After authorizing Google Drive or Baidu Netdisk on your computer, set a temporary passphrase to generate an AES-256-GCM encrypted pairing code. Paste the code on your phone to import the configuration.",
+  temporaryPassphrase: "Set a temporary passphrase of at least 4 characters",
+  pendingCode: "Your code will appear here after you generate it.",
+  generateCode: "\u{1F510} Generate encrypted pairing code",
+  pairingGenerated: "\u2705 Encrypted pairing code generated and copied.",
+  copyPairingCode: "\u{1F4CB} Copy pairing code",
+  generateFirst: "Generate a pairing code first.",
+  pairingCopied: "Pairing code copied.",
+  importHelp: "Paste the OCS-PAIR-V1: code from another device and enter the passphrase used to generate it.",
+  pastePairingCode: "Paste the OCS-PAIR-V1: pairing code here",
+  pairingPassphrase: "Enter the pairing passphrase",
+  importSettings: "\u2705 Decrypt and import settings",
+  pairingImported: "\u2705 Settings imported. Select \u201CSync now\u201D to start.",
+  neverSynced: "No sync yet",
+  dashboardTitle: "\u2601\uFE0F Cloud sync dashboard",
+  authorized: (provider) => `Authorized: ${provider}`,
+  unauthorized: (provider) => `Not authorized: ${provider}`,
+  deviceInfo: (device, lastSync, encryption) => `Device: ${device}  |  Last sync: ${lastSync}  |  ${encryption}`,
+  encrypted: "\u{1F512} End-to-end encryption on",
+  unencrypted: "\u{1F513} Encryption off",
+  syncingNow: "\u{1F504} Syncing\u2026",
+  dashboardReady: "Ready. Start a two-way sync or preview pending changes.",
+  runSync: "\u{1F504} Sync now",
+  previewChanges: "\u{1F50D} Preview changes",
+  previewFailed: (message) => `\u274C Preview failed: ${message}`,
+  historyButton: "\u{1F558} History and restore",
+  pairingButton: "\u{1F4F1} Device pairing",
+  advancedActions: "Advanced operations (force upload, force download, reset local sync baseline)",
+  forceUpload: "\u2B06\uFE0F Force upload from this device",
+  forceUploadTitle: "Confirm force upload",
+  forceUploadWarning: "Overwrite cloud files with local copies? Cloud-only files will be moved to trash or deleted.",
+  confirmForceUpload: "Confirm force upload",
+  forceDownload: "\u2B07\uFE0F Force download from the cloud",
+  forceDownloadTitle: "Confirm force download",
+  forceDownloadWarning: "Overwrite local files with the cloud copies? New local files that have not been uploaded will be moved to trash.",
+  confirmForceDownload: "Confirm force download",
+  resetBaseline: "\u{1F9F9} Reset local sync baseline",
+  baselineReset: "Local sync baseline reset. Local and cloud files were preserved.",
+  previewTitle: (count) => `\u{1F50D} Preview pending changes (${count})`,
+  backToLog: "Back to activity log",
+  noChanges: "\u{1F389} The local vault and cloud are already in sync.",
+  activityTitle: (count) => `\u{1F4CB} Recent sync activity (${count})`,
+  clearLog: "Clear log",
+  noActivity: "No sync activity yet",
+  uploadAction: "\u2191 Upload",
+  downloadAction: "\u2193 Download",
+  mergeAction: "\u21C4 Smart merge",
+  conflictAction: "\u26A0\uFE0F Conflict copy",
+  deleteLocalAction: "\u{1F5D1}\uFE0F Delete locally",
+  deleteRemoteAction: "\u{1F5D1}\uFE0F Delete in cloud",
+  baselineAction: "\u2713 Update baseline",
+  errorAction: "\u274C Error",
+  infoAction: "\u2139\uFE0F Info",
+  historyTitle: "\u{1F558} Cloud version history and deleted files",
+  currentFile: (name) => `\u{1F4C4} Current file (${name})`,
+  vaultHistory: "\u{1F5C2}\uFE0F Vault history and trash",
+  authorizeForHistory: "Authorize your cloud account before opening cloud version history.",
+  loadingHistory: (provider) => `\u23F3 Loading versions and deleted files from ${provider}\u2026`,
+  loadFailed: (message) => `\u274C Could not load: ${message}`,
+  noHistory: "No cloud versions or deleted files yet.",
+  trash: "\u{1F5D1}\uFE0F Trash",
+  history: "\u{1F552} Version history",
+  snapshotInfo: (device, size) => `Device: ${device}  |  Size: ${size}`,
+  readingSnapshot: "\u23F3 Reading the saved version\u2026",
+  truncated: "\n...(preview truncated)",
+  binaryPreview: (size) => `Binary file (${size}). You can restore it to the local vault.`,
+  restoreOriginal: "\u267B\uFE0F Restore and overwrite original",
+  fileRestored: (path) => `\u2705 Restored file: ${path}`,
+  restoreCopy: "\u{1F4C4} Restore as a new copy",
+  copyRestored: (path) => `\u2705 Saved a restored copy: ${path}`,
+  snapshotFailed: (message) => `\u274C Could not read or decrypt the saved version: ${message}`,
+  // settingsTab.ts
+  quickActions: "Quick actions and status",
+  connected: (provider) => `Connected: ${provider}`,
+  notConnected: (provider) => `Not authorized: ${provider}`,
+  overview: (configDir) => `Two-way sync across desktop and mobile, three-way merge, AES-256-GCM end-to-end encryption, ${configDir} settings sync, and version recovery.`,
+  syncNow: "Sync now",
+  dashboard: "Dashboard",
+  devicePairing: "Device pairing",
+  historyAndRestore: "History and restore",
+  providerSection: "1. Cloud storage provider",
+  activeProvider: "Active cloud provider",
+  providerHelp: "Choose Google Drive or Baidu Netdisk for two-way sync.",
+  baiduApi: "Baidu Netdisk API",
+  googleSetup: "Google Drive setup and authorization",
+  baiduSetup: "Baidu Netdisk setup and authorization",
+  syncSection: "2. Sync mode, automatic sync, and conflicts",
+  deviceName: "Device display name",
+  deviceNameHelp: (device) => `Leave blank to use "${device}". This name identifies the source of versions and conflict copies.`,
+  deviceNamePlaceholder: "Example: My desktop or iPhone 16",
+  direction: "Sync direction",
+  directionHelp: "Use two-way sync to keep multiple devices current.",
+  twoWay: "Two-way sync (recommended)",
+  pushOnly: "Upload only (device to cloud)",
+  pullOnly: "Download only (cloud to device)",
+  conflictStrategy: "Conflict resolution",
+  conflictHelp: "Three-way merge combines edits to different lines. Overlapping edits are kept in a .conflict copy.",
+  smartMerge: "Three-way merge (recommended)",
+  keepBoth: "Keep both versions",
+  preferNewer: "Prefer the newer edit",
+  preferLocal: "Prefer local changes",
+  preferRemote: "Prefer cloud changes",
+  syncOnStartup: "Sync on startup",
+  startupHelp: "Check for cloud changes when Obsidian starts on this device.",
+  interval: "Automatic sync interval",
+  intervalHelp: "Check periodically for new cloud changes and sync.",
+  off: "Off",
+  oneMinute: "Every minute",
+  threeMinutes: "Every 3 minutes",
+  fiveMinutes: "Every 5 minutes (recommended)",
+  tenMinutes: "Every 10 minutes",
+  fifteenMinutes: "Every 15 minutes",
+  thirtyMinutes: "Every 30 minutes",
+  sixtyMinutes: "Every 60 minutes",
+  syncOnChange: "Sync after editing",
+  changeHelp: "Upload local changes in the background after you stop editing.",
+  debounce: "Delay after editing (seconds)",
+  debounceHelp: "Time to wait after a file changes before syncing. The recommended range is 8\u201330 seconds.",
+  encryptionSection: "3. End-to-end encryption (AES-256-GCM)",
+  enableEncryption: "Enable end-to-end encryption",
+  encryptionHelp: "Encrypt notes and attachments on this device with PBKDF2 and AES-256-GCM before uploading.",
+  password: "Encryption password",
+  passwordHelp: "Use the same password on all devices. The plugin checks the cloud key fingerprint before syncing.",
+  passwordPlaceholder: "Enter the end-to-end encryption password",
+  selectiveSection: (configDir) => `4. Selective sync and vault settings (${configDir})`,
+  excludedFolders: "Excluded folders",
+  excludedFoldersHelp: "Enter one relative path per line or separate paths with commas. Example: Archive, Private/Drafts.",
+  maxSize: "Maximum file size (MB)",
+  maxSizeHelp: "Files above this limit are skipped. Enter 0 for no limit.",
+  syncImages: "Sync images (PNG, JPG, SVG, WebP, and others)",
+  syncAudio: "Sync audio (MP3, M4A, WAV, and others)",
+  syncVideo: "Sync video (MP4, MOV, WebM, and others)",
+  syncPdf: "Sync PDF documents",
+  syncOthers: "Sync other attachments",
+  syncConfig: (configDir) => `Sync ${configDir} vault settings, themes, hotkeys, and plugins`,
+  syncConfigHelp: "Cloud Vault Sync skips its own credentials and device layouts (workspace.json and workspace-mobile.json).",
+  syncMainSettings: "\u21B3 Sync editor settings, appearance, and hotkeys",
+  syncCore: "\u21B3 Sync core plugin settings, such as Daily Notes and Templates",
+  syncThemes: "\u21B3 Sync themes and CSS snippets",
+  syncPlugins: "\u21B3 Sync installed community plugins and their settings",
+  historySection: "5. Cloud version history and recovery",
+  keepVersions: "Keep earlier versions",
+  keepVersionsHelp: "Before overwriting a file, save its previous version to .cloud-sync/history for preview and recovery.",
+  maxVersions: "Maximum versions per file",
+  keepDeleted: "Back up deleted files to cloud trash (.cloud-sync/trash)",
+  keepDeletedHelp: "Restore accidentally deleted files from History and restore.",
+  googleGuide: "Google Drive setup guide",
+  googleGuideHelp: "In Google Cloud Console, create a project, enable the Google Drive API, and add yourself as a test user on the OAuth consent screen. Then create a Desktop app or TVs and Limited Input devices client ID. On mobile, you can import a device pairing code.",
+  connectedAccount: (account) => `Connected account: ${account}`,
+  googleSecret: "Client secret for the desktop or TV client. Leave blank for a public client using PKCE.",
+  driveScope: "Drive API scope",
+  scopeHelp: "Use drive.file for access to files managed by this app and for device authorization. The drive scope grants access to the full Google Drive account.",
+  fileScope: "drive.file (recommended)",
+  fullScope: "drive (full access)",
+  driveFolder: "Google Drive sync folder name",
+  driveFolderHelp: "Name of this vault's folder in Google Drive. Use the same name on all devices.",
+  googleAuthorization: "Google authorization and connection test",
+  googleAuthHelp: "On desktop, authorize in your browser. On mobile, use a device code or import a pairing code.",
+  browserAuth: "Authorize in desktop browser",
+  openingBrowser: "Opening your browser to authorize Google Drive\u2026",
+  googleAuthorized: "\u2705 Google Drive authorized",
+  deviceSignIn: "Sign in with a device code",
+  testConnection: "Test connection",
+  testingDrive: "Testing the Google Drive connection\u2026",
+  quota: (user, used, total) => `\u2705 ${user} | Used ${used} of ${total}`,
+  connectionFailed: (message) => `\u274C Connection failed: ${message}`,
+  disconnect: "Disconnect account",
+  googleDisconnected: "Removed local Google Drive authorization credentials.",
+  googleAlternative: "Alternative: Paste a PKCE callback URL or code",
+  googleAlternativeHelp: "After your browser redirects to 127.0.0.1, copy the full address and paste it here.",
+  redirectPlaceholder: "Paste http://127.0.0.1/?code=... or the code",
+  openAuth: "Open authorization page",
+  submit: "Submit",
+  baiduGuide: "Baidu Netdisk Open Platform setup guide",
+  baiduGuideHelp: (path) => `Create an app at pan.baidu.com/union to get its AppKey, SecretKey, and app folder name. Current cloud path: ${path}`,
+  baiduAccount: (account) => `Connected Baidu account: ${account}`,
+  baiduAppKey: "Baidu Netdisk AppKey (client ID)",
+  baiduAppKeyHint: "Enter the Open Platform AppKey",
+  baiduSecret: "Baidu Netdisk SecretKey (client secret)",
+  baiduSecretHint: "Enter the Open Platform SecretKey",
+  appFolder: "App folder name (/apps/<app name>)",
+  appFolderHelp: "Use the exact app folder name registered in the Baidu Netdisk Open Platform console. A mismatch causes upload permission errors.",
+  appFolderHint: "Example: obsidian_sync",
+  vaultSubfolder: "Vault subfolder name",
+  subfolderHelp: (path) => `Cloud path: ${path}. Use the same path on all devices that sync this vault.`,
+  baiduAuthorization: "Baidu Netdisk authorization and connection test",
+  baiduAuthHelp: "Authorize with a QR code or device code. Desktop and mobile both detect when you finish signing in.",
+  qrAuth: "Sign in with a QR or device code",
+  testQuota: "Test connection and storage quota",
+  testingBaidu: "Testing the Baidu Netdisk connection\u2026",
+  baiduDisconnected: "Removed local Baidu Netdisk authorization credentials.",
+  baiduAlternative: "Alternative: Sign in with a browser authorization code (OOB)",
+  baiduAlternativeHelp: "Open the Baidu OOB authorization page, copy the code it displays, and paste it here.",
+  baiduCodeHint: "Paste the Baidu authorization code",
+  openBaiduAuth: "Open OOB authorization page",
+  baiduAuthorized: "\u2705 Baidu Netdisk authorized"
+};
+
+// src/i18n/zh.ts
+var zh = {
+  // main.ts
+  ribbonHint: "Cloud Vault Sync\uFF1A\u6253\u5F00\u540C\u6B65\u4E2D\u5FC3\uFF08\u6309\u4F4F Shift \u70B9\u51FB\u53EF\u7ACB\u5373\u540C\u6B65\uFF09",
+  ready: "\u2601\uFE0F \u4E91\u540C\u6B65\u5C31\u7EEA",
+  syncNowCommand: "\u7ACB\u5373\u53CC\u5411\u540C\u6B65\u4ED3\u5E93 (Sync Vault Now)",
+  dashboardCommand: "\u6253\u5F00\u4E91\u540C\u6B65\u63A7\u5236\u4E2D\u5FC3\u4E0E\u65E5\u5FD7 (Open Sync Dashboard)",
+  fileHistoryCommand: "\u67E5\u770B\u5F53\u524D\u7B14\u8BB0\u7684\u4E91\u7AEF\u5386\u53F2\u7248\u672C (View Active File Version History)",
+  allHistoryCommand: "\u6D4F\u89C8\u5168\u90E8\u4E91\u7AEF\u5386\u53F2\u7248\u672C\u4E0E\u8BEF\u5220\u56DE\u6536\u7AD9 (Browse Version History & Trash)",
+  pairingCommand: "\u7535\u8111 \u2194 \u624B\u673A\u4E00\u952E\u52A0\u5BC6\u914D\u5BF9\u7801 (Export / Import Pairing Code)",
+  switchProviderCommand: "\u5207\u6362\u6FC0\u6D3B\u7684\u4E91\u5B58\u50A8\u670D\u52A1\u5546 (Google Drive \u21C4 \u767E\u5EA6\u7F51\u76D8)",
+  providerChanged: (provider) => `\u2601\uFE0F \u5DF2\u5207\u6362\u540C\u6B65\u670D\u52A1\u5546\u81F3\uFF1A${provider}`,
+  syncInProgress: "\u23F3 \u540C\u6B65\u6B63\u5728\u8FDB\u884C\u4E2D\uFF0C\u8BF7\u7A0D\u5019...",
+  authorizeFirst: (provider) => `\u26A0\uFE0F \u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u5B8C\u6210 ${provider} \u8D26\u53F7\u6388\u6743\uFF01`,
+  syncing: (completed, total) => `\u{1F504} \u540C\u6B65\u4E2D ${completed}/${total}`,
+  errorsStatus: (count) => `\u26A0\uFE0F \u540C\u6B65\u542B ${count} \u9879\u9519\u8BEF`,
+  errorsNotice: (count) => `\u26A0\uFE0F \u540C\u6B65\u5B8C\u6210\u4F46\u6709 ${count} \u4E2A\u9519\u8BEF\uFF0C\u70B9\u51FB\u4E91\u56FE\u6807\u67E5\u770B\u8BE6\u60C5\u3002`,
+  upToDate: (provider) => `\u2705 ${provider} \u5DF2\u662F\u6700\u65B0\u72B6\u6001\uFF0C\u65E0\u9700\u66F4\u65B0\u3002`,
+  syncComplete: (uploaded, downloaded, merged) => `\u2705 \u540C\u6B65\u5B8C\u6210\uFF1A\u2191${uploaded} \u2193${downloaded} \u21C4${merged}`,
+  conflictCount: (count) => ` \u26A0\uFE0F\u51B2\u7A81${count}`,
+  autoSyncComplete: (uploaded, downloaded) => `\u2601\uFE0F \u81EA\u52A8\u540C\u6B65\u5B8C\u6210\uFF1A\u2191${uploaded} \u2193${downloaded}`,
+  mergeCount: (count) => ` \u21C4\u5408\u5E76${count}`,
+  syncFailed: "\u26A0\uFE0F \u540C\u6B65\u5931\u8D25",
+  syncFailedDetail: (message) => `\u274C \u540C\u6B65\u5931\u8D25: ${message}`,
+  signedOutStatus: (provider) => `\u2601\uFE0F ${provider}: \u672A\u767B\u5F55`,
+  readyStatus: (provider) => `\u2601\uFE0F ${provider} \u5C31\u7EEA`,
+  // pairing.ts
+  pairingPassphraseLength: "\u914D\u5BF9\u4FDD\u62A4\u53E3\u4EE4\u81F3\u5C11\u9700\u8981 4 \u4F4D\u5B57\u7B26\u3002",
+  invalidPairingCode: "\u65E0\u6548\u7684\u914D\u5BF9\u7801\u683C\u5F0F\uFF08\u5FC5\u987B\u4EE5 OCS-PAIR-V1: \u5F00\u5934\uFF09\u3002",
+  enterPairingPassphrase: "\u8BF7\u8F93\u5165\u751F\u6210\u914D\u5BF9\u7801\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4\u3002",
+  damagedPairingCode: "\u914D\u5BF9\u7801\u5DF2\u635F\u574F\u6216\u4E0D\u5B8C\u6574\u3002",
+  pairingDecryptFailed: "\u914D\u5BF9\u7801\u89E3\u5BC6\u5931\u8D25\uFF1A\u4FDD\u62A4\u53E3\u4EE4\u9519\u8BEF\u6216\u914D\u5BF9\u7801\u590D\u5236\u4E0D\u5B8C\u6574\u3002",
+  // webcrypto.ts
+  passwordMissing: "\u5DF2\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\uFF0C\u4F46\u5C1A\u672A\u586B\u5199\u52A0\u5BC6\u5BC6\u7801\u3002",
+  encryptedFilePassword: "\u4E91\u7AEF\u6587\u4EF6\u5DF2\u52A0\u5BC6\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801\u3002",
+  decryptionFailed: "\u7AEF\u5230\u7AEF\u89E3\u5BC6\u5931\u8D25\uFF1A\u52A0\u5BC6\u5BC6\u7801\u4E0D\u6B63\u786E\u6216\u4E91\u7AEF\u6570\u636E\u5DF2\u635F\u574F\u3002",
+  // baiduNetdiskProvider.ts
+  baiduName: "\u767E\u5EA6\u7F51\u76D8",
+  baiduCredentialsRequired: "\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u7684 AppKey \u4E0E SecretKey\u3002",
+  baiduDeviceCodeFailed: (message) => `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u8BBE\u5907\u7801\u5931\u8D25: ${message}`,
+  baiduDeviceAuthFailed: (message) => `\u767E\u5EA6\u8BBE\u5907\u7801\u6388\u6743\u5931\u8D25: ${message}`,
+  baiduKeyRequired: "\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 AppKey\u3002",
+  baiduKeysRequired: "\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8 AppKey \u4E0E SecretKey\u3002",
+  baiduInvalidCode: "\u8BF7\u8F93\u5165\u6709\u6548\u7684\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u7801 (Authorization Code)\u3002",
+  baiduTokenFailed: (message) => `\u6362\u53D6\u767E\u5EA6\u7F51\u76D8 Token \u5931\u8D25: ${message}`,
+  baiduSignInRequired: "\u767E\u5EA6\u7F51\u76D8\u5C1A\u672A\u6388\u6743\u6216\u51ED\u8BC1\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u6388\u6743\u3002",
+  baiduRefreshFailed: (message) => `\u5237\u65B0\u767E\u5EA6\u7F51\u76D8 Access Token \u5931\u8D25: ${message}`,
+  baiduAccountFailed: (code, message) => `\u67E5\u8BE2\u767E\u5EA6\u7F51\u76D8\u7528\u6237\u4FE1\u606F\u5931\u8D25 (errno ${code}): ${message}`,
+  baiduUser: "\u767E\u5EA6\u7F51\u76D8\u7528\u6237",
+  baiduConnected: (path) => `\u8FDE\u63A5\u6210\u529F\uFF01\u540C\u6B65\u8DEF\u5F84: ${path}`,
+  baiduCreateFolderFailed: (path, code) => `\u65E0\u6CD5\u5728\u767E\u5EA6\u7F51\u76D8\u521B\u5EFA\u76EE\u5F55 "${path}" (errno=${code})\u3002\u8BF7\u786E\u8BA4\u300C\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u300D\u4E0E\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u63A7\u5236\u53F0\u6CE8\u518C\u7684\u540D\u79F0\u5B8C\u5168\u4E00\u81F4\uFF01`,
+  baiduListFiles: "\u767E\u5EA6\u7F51\u76D8\u9012\u5F52\u5217\u8868",
+  baiduRateLimited: "\u767E\u5EA6\u7F51\u76D8\u63A5\u53E3\u9891\u7387\u9650\u5236 (31034)\uFF0C\u6B63\u5728\u91CD\u8BD5...",
+  baiduListFailed: (code, path) => `\u767E\u5EA6\u7F51\u76D8\u8BFB\u53D6\u76EE\u5F55\u5931\u8D25 (errno=${code}): ${path}`,
+  baiduUpload: (path) => `\u767E\u5EA6\u7F51\u76D8\u4E0A\u4F20 ${path}`,
+  baiduPreUploadFailed: (code, message) => `\u767E\u5EA6\u7F51\u76D8\u9884\u4E0A\u4F20\u5931\u8D25 (errno=${code}): ${message}`,
+  baiduChunkFailed: (index, message) => `\u767E\u5EA6\u7F51\u76D8\u5206\u7247 #${index} \u4E0A\u4F20\u5931\u8D25: ${message}`,
+  baiduAssemblyFailed: (code, message) => `\u767E\u5EA6\u7F51\u76D8\u5408\u5E76\u6587\u4EF6\u5931\u8D25 (errno=${code}): ${message}`,
+  baiduFileMissing: (path) => `\u767E\u5EA6\u7F51\u76D8\u4E2D\u627E\u4E0D\u5230\u6587\u4EF6: ${path}`,
+  baiduDownload: (path) => `\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D ${path}`,
+  baiduDownloadLinkFailed: (code, message) => `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u94FE\u63A5\u5931\u8D25 (errno=${code}): ${message}`,
+  baiduIdChanged: "fs_id \u5DF2\u66F4\u65B0\uFF0C\u6B63\u5728\u91CD\u65B0\u83B7\u53D6\u4E0B\u8F7D\u76F4\u94FE...",
+  baiduNoLink: (path) => `\u767E\u5EA6\u7F51\u76D8\u672A\u8FD4\u56DE dlink: ${path}`,
+  baiduDownloadFailed: (status, message) => `\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u6587\u4EF6\u5185\u5BB9\u5931\u8D25 (${status}): ${message}`,
+  baiduDelete: (path) => `\u767E\u5EA6\u7F51\u76D8\u5220\u9664 ${path}`,
+  baiduDeleteFailed: (code, message) => `\u767E\u5EA6\u7F51\u76D8\u5220\u9664\u5931\u8D25 (errno=${code}): ${message}`,
+  // googleDriveProvider.ts
+  desktopOnly: "\u672C\u5730\u56DE\u73AF\u76D1\u542C\u4EC5\u652F\u6301\u684C\u9762\u7AEF\uFF0C\u624B\u673A\u7AEF\u8BF7\u4F7F\u7528\u300C\u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\u300D\u6216\u300C\u624B\u52A8\u7C98\u8D34\u6388\u6743\u7801/\u914D\u5BF9\u7801\u300D\u3002",
+  googleClientIdRequired: "\u8BF7\u5148\u586B\u5199 Google Cloud OAuth Client ID\u3002",
+  localCallbackUnavailable: "\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u672C\u5730 HTTP \u76D1\u542C\uFF0C\u8BF7\u6539\u7528\u624B\u52A8\u7C98\u8D34\u6A21\u5F0F\u6216\u8BBE\u5907\u7801\u6A21\u5F0F\u3002",
+  googleAuthFailedPage: "\u274C Google \u6388\u6743\u88AB\u53D6\u6D88\u6216\u5931\u8D25\u3002",
+  googleWaiting: "\u6B63\u5728\u7B49\u5F85 Google OAuth \u56DE\u8C03\u2026",
+  googleOAuthError: (message) => `Google OAuth \u9519\u8BEF: ${message}`,
+  googleConnectedPage: "\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01",
+  closeBrowserPage: "\u8BF7\u5173\u95ED\u6B64\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u5E76\u8FD4\u56DE Obsidian\u3002",
+  tokenFailedPage: "\u274C Token \u6362\u53D6\u5931\u8D25",
+  googleTimeout: "\u7B49\u5F85\u6D4F\u89C8\u5668\u5B8C\u6210 Google \u6388\u6743\u8D85\u65F6\uFF083 \u5206\u949F\uFF09\u3002",
+  startPkceFirst: "\u8BF7\u5148\u70B9\u51FB\u300C\u6253\u5F00\u6388\u6743\u94FE\u63A5\u300D\u751F\u6210 PKCE \u4F1A\u8BDD\u540E\u518D\u7C98\u8D34\u6388\u6743\u7801\u3002",
+  pasteRedirectUrl: "\u8BF7\u7C98\u8D34\u91CD\u5B9A\u5411\u540E\u7684\u5B8C\u6574\u7F51\u5740\u6216 code \u53C2\u6570\u503C\u3002",
+  googleTokenFailed: (status, message) => `Google Token \u4EA4\u6362\u5931\u8D25 (${status}): ${message}`,
+  googleMissingToken: (message) => `Google \u672A\u8FD4\u56DE access_token: ${message}`,
+  googleTvClientRequired: "\u8BF7\u5148\u586B\u5199 Google OAuth Client ID\uFF08\u5BA2\u6237\u7AEF\u7C7B\u578B\u9700\u9009 TVs and Limited-Input devices\uFF09\u3002",
+  googleDeviceCodeFailed: (status, message) => `Google \u8BBE\u5907\u7801\u83B7\u53D6\u5931\u8D25 (${status}): ${message}\uFF08\u63D0\u793A\uFF1A\u8BBE\u5907\u7801\u6A21\u5F0F\u9700\u5728 Google Cloud \u521B\u5EFA\u300C\u7535\u89C6\u548C\u8F93\u5165\u53D7\u9650\u8BBE\u5907\u300D\u7C7B\u578B\u7684\u5BA2\u6237\u7AEF ID\uFF09`,
+  deviceAuthFailed: (message) => `\u8BBE\u5907\u6388\u6743\u5931\u8D25: ${message}`,
+  googleClientIdMissing: "Google Drive \u5C1A\u672A\u914D\u7F6E Client ID\u3002",
+  googleSignInRequired: "Google Drive \u5C1A\u672A\u6388\u6743\u6216\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u767B\u5F55\u3002",
+  googleRefreshFailed: (status, message) => `\u5237\u65B0 Google Access Token \u5931\u8D25 (${status}): ${message}`,
+  googleRefreshMissingToken: (message) => `\u5237\u65B0 Google Token \u672A\u8FD4\u56DE access_token: ${message}`,
+  googleAccountFailed: (status, message) => `\u67E5\u8BE2 Google Drive \u8D26\u6237\u4FE1\u606F\u5931\u8D25 (${status}): ${message}`,
+  googleConnected: (folderId) => `\u8FDE\u63A5\u6210\u529F\uFF01\u4E91\u7AEF\u76EE\u5F55 ID: ${folderId}`,
+  googleCreateRootFailed: (status, message) => `\u521B\u5EFA Google Drive \u6839\u76EE\u5F55\u5931\u8D25 (${status}): ${message}`,
+  googleCreateFolderFailed: (path, status, message) => `\u521B\u5EFA\u5B50\u76EE\u5F55 "${path}" \u5931\u8D25 (${status}): ${message}`,
+  googleListFailed: (status, message) => `Google Drive \u5217\u8868\u8BF7\u6C42\u5931\u8D25 (${status}): ${message}`,
+  googleFileMissing: (path) => `Google Drive \u4E2D\u627E\u4E0D\u5230\u6587\u4EF6: ${path}`,
+  downloadFile: (path) => `\u4E0B\u8F7D ${path}`,
+  googleDownloadFailed: (status, message) => `\u4E0B\u8F7D Google Drive \u6587\u4EF6\u5931\u8D25 (${status}): ${message}`,
+  uploadFile: (path) => `\u4E0A\u4F20 ${path}`,
+  googleUploadFailed: (status, message) => `\u4E0A\u4F20 Google Drive \u5931\u8D25 (${status}): ${message}`,
+  googleResumeFailed: (status, message) => `\u521D\u59CB\u5316 Google Drive \u65AD\u70B9\u4E0A\u4F20\u5931\u8D25 (${status}): ${message}`,
+  googleMissingLocation: "Google Drive \u672A\u8FD4\u56DE\u65AD\u70B9\u4E0A\u4F20\u4F1A\u8BDD\u5730\u5740 (Location Header)\u3002",
+  uploadChunk: (path) => `\u5206\u7247\u4E0A\u4F20 ${path}`,
+  googleChunkFailed: (status, message) => `\u5206\u7247\u4E0A\u4F20\u5931\u8D25 (${status}): ${message}`,
+  deleteFile: (path) => `\u5220\u9664 ${path}`,
+  googleDeleteFailed: (status, message) => `\u5220\u9664 Google Drive \u6587\u4EF6\u5931\u8D25 (${status}): ${message}`,
+  // provider.ts
+  retriesFailed: (operation, message) => `${operation} \u91CD\u8BD5\u591A\u6B21\u540E\u5931\u8D25: ${message}`,
+  // merge3.ts
+  localChanges: "\u672C\u673A\u4FEE\u6539 (Local)",
+  remoteChanges: "\u4E91\u7AEF\u4FEE\u6539 (Remote)",
+  // syncEngine.ts
+  syncAlreadyRunning: "\u5F53\u524D\u5DF2\u6709\u540C\u6B65\u4EFB\u52A1\u6B63\u5728\u8FDB\u884C\u4E2D\uFF0C\u8BF7\u7A0D\u5019\u3002",
+  signInFirst: (provider) => `${provider} \u5C1A\u672A\u5B8C\u6210\u8D26\u53F7\u6388\u6743\uFF0C\u8BF7\u5148\u6253\u5F00\u63D2\u4EF6\u8BBE\u7F6E\u767B\u5F55\u3002`,
+  connecting: (provider) => `\u6B63\u5728\u8FDE\u63A5 ${provider}...`,
+  scanningLocal: "\u6B63\u5728\u626B\u63CF\u672C\u5730\u4ED3\u5E93\u6587\u4EF6...",
+  listingRemote: (provider) => `\u6B63\u5728\u83B7\u53D6 ${provider} \u4E91\u7AEF\u6587\u4EF6\u5217\u8868...`,
+  planning: "\u6B63\u5728\u6BD4\u5BF9\u4E09\u65B9\u72B6\u6001\u5E76\u751F\u6210\u540C\u6B65\u8BA1\u5212...",
+  previewComplete: (count) => `\u9884\u89C8\u5B8C\u6210\uFF1A\u5171\u53D1\u73B0 ${count} \u9879\u5F85\u540C\u6B65\u53D8\u66F4`,
+  processing: (completed, total, path) => `\u6B63\u5728\u5904\u7406 (${completed}/${total}): ${path}`,
+  processed: (completed, total, path) => `\u5DF2\u5B8C\u6210 (${completed}/${total}): ${path}`,
+  savingManifest: "\u6B63\u5728\u4FDD\u5B58\u4E91\u7AEF\u540C\u6B65\u7D22\u5F15\u6E05\u5355...",
+  completedWithErrors: (errors, uploaded, downloaded, merged) => `\u540C\u6B65\u5B8C\u6210\uFF08\u542B ${errors} \u4E2A\u9519\u8BEF\uFF09\uFF1A\u2191${uploaded} \u2193${downloaded} \u21C4${merged}`,
+  completed: (uploaded, downloaded, merged) => `\u540C\u6B65\u6210\u529F\uFF1A\u4E0A\u4F20 ${uploaded}\uFF0C\u4E0B\u8F7D ${downloaded}\uFF0C\u5408\u5E76 ${merged}`,
+  engineLabel: "[\u540C\u6B65\u5F15\u64CE]",
+  syncError: (message) => `\u540C\u6B65\u5931\u8D25: ${message}`,
+  vaultEncrypted: "\u4E91\u7AEF\u4ED3\u5E93\u5DF2\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE)\uFF01\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u5F00\u542F\u300C\u7AEF\u5230\u7AEF\u52A0\u5BC6\u300D\u5E76\u8F93\u5165\u6B63\u786E\u7684\u52A0\u5BC6\u5BC6\u7801\u540E\u518D\u540C\u6B65\u3002",
+  passwordMismatch: "\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801\u6821\u9A8C\u5931\u8D25\uFF1A\u60A8\u8F93\u5165\u7684\u52A0\u5BC6\u5BC6\u7801\u4E0E\u4E91\u7AEF\u4ED3\u5E93\u4E0D\u4E00\u81F4\uFF0C\u5DF2\u4E2D\u6B62\u540C\u6B65\u4EE5\u4FDD\u62A4\u6570\u636E\u5B89\u5168\u3002",
+  setPasswordFirst: "\u60A8\u5F00\u542F\u4E86\u7AEF\u5230\u7AEF\u52A0\u5BC6\uFF0C\u4F46\u5C1A\u672A\u8BBE\u7F6E\u52A0\u5BC6\u5BC6\u7801\uFF01",
+  forceUploadReason: "\u5F3A\u5236\u63A8\u9001\u672C\u5730\u7248\u672C\u5230\u4E91\u7AEF",
+  localMissingReason: "\u5F3A\u5236\u63A8\u9001\uFF1A\u672C\u5730\u5DF2\u4E0D\u5B58\u5728",
+  forceDownloadReason: "\u5F3A\u5236\u4ECE\u4E91\u7AEF\u62C9\u53D6\u8986\u76D6\u672C\u5730",
+  cloudMissingReason: "\u5F3A\u5236\u62C9\u53D6\uFF1A\u4E91\u7AEF\u5DF2\u4E0D\u5B58\u5728",
+  identicalReason: "\u4E24\u7AEF\u5185\u5BB9\u54C8\u5E0C\u5B8C\u5168\u4E00\u81F4\uFF0C\u66F4\u65B0\u540C\u6B65\u57FA\u7EBF",
+  localEditReason: "\u672C\u5730\u5DF2\u4FEE\u6539",
+  cloudEditReason: "\u4E91\u7AEF\u5DF2\u66F4\u65B0",
+  mergeReason: "\u4E24\u7AEF\u540C\u65F6\u7F16\u8F91\uFF0C\u6267\u884C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76",
+  conflictReason: "\u4E24\u7AEF\u5747\u53D1\u751F\u4FEE\u6539\uFF0C\u6309\u51B2\u7A81\u7B56\u7565\u5904\u7406",
+  newLocalReason: "\u672C\u5730\u65B0\u589E\u6587\u4EF6",
+  modifiedAfterCloudDelete: "\u4E91\u7AEF\u5DF2\u5220\u4F46\u672C\u5730\u6709\u65B0\u4FEE\u6539\uFF0C\u4FDD\u7559\u5E76\u91CD\u65B0\u4E0A\u4F20\u672C\u5730\u4FEE\u6539",
+  deletedRemotely: "\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u5220\u9664",
+  newCloudReason: "\u4E91\u7AEF\u65B0\u589E\u6587\u4EF6",
+  modifiedAfterLocalDelete: "\u672C\u5730\u5DF2\u5220\u4F46\u4E91\u7AEF\u6709\u65B0\u4FEE\u6539\uFF0C\u6062\u590D\u4E91\u7AEF\u6700\u65B0\u7248\u672C",
+  deletedLocally: "\u672C\u5730\u5DF2\u5220\u9664\uFF0C\u540C\u6B65\u79FB\u9664\u4E91\u7AEF\u6587\u4EF6",
+  cloudDevice: "\u4E91\u7AEF\u8BBE\u5907",
+  mergeSuccess: "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u6210\u529F\uFF08\u4E24\u7AEF\u975E\u91CD\u53E0\u4FEE\u6539\u5DF2\u65E0\u635F\u878D\u5408\uFF09",
+  conflictSaved: (path) => `\u5DF2\u4FDD\u7559\u51B2\u7A81\u526F\u672C\uFF08\u6E90\u81EA ${path}\uFF09`,
+  // versionHistory.ts
+  unknownDevice: "\u672A\u77E5\u8BBE\u5907",
+  // modals.ts
+  cancel: "\u53D6\u6D88",
+  deviceAuthTitle: (provider) => `${provider} \u8BBE\u5907\u6388\u6743\u767B\u5F55`,
+  deviceAuthHelp: "\u8BF7\u901A\u8FC7\u4EE5\u4E0B\u4EFB\u4E00\u65B9\u5F0F\u5B8C\u6210\u8D26\u53F7\u6388\u6743\uFF0C\u6388\u6743\u5B8C\u6210\u540E\u672C\u7A97\u53E3\u4F1A\u81EA\u52A8\u68C0\u6D4B\u5E76\u5B8C\u6210\u767B\u5F55\uFF1A",
+  qrAlt: "\u626B\u7801\u6388\u6743\u4E8C\u7EF4\u7801",
+  scanQr: "\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8 App \u626B\u7801\u76F4\u63A5\u6388\u6743",
+  copyCodeHelp: "\u8BBE\u5907\u9A8C\u8BC1\u7801\uFF08\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u590D\u5236\u540E\u5728\u7F51\u9875\u4E2D\u8F93\u5165\uFF09\uFF1A",
+  copyDeviceCode: "\u{1F4CB} \u590D\u5236\u9A8C\u8BC1\u7801",
+  deviceCodeCopied: "\u5DF2\u590D\u5236\u9A8C\u8BC1\u7801\u5230\u526A\u8D34\u677F\uFF01",
+  openVerification: "\u{1F310} \u6253\u5F00\u9A8C\u8BC1\u7F51\u9875",
+  waitingForAuth: "\u23F3 \u6B63\u5728\u7B49\u5F85\u60A8\u5728\u6D4F\u89C8\u5668\u6216\u624B\u673A App \u4E2D\u786E\u8BA4\u6388\u6743...",
+  codeExpired: "\u274C \u9A8C\u8BC1\u7801\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5173\u95ED\u7A97\u53E3\u91CD\u65B0\u53D1\u8D77\u6388\u6743\u3002",
+  authComplete: "\u2705 \u6388\u6743\u6210\u529F\uFF01",
+  providerAuthorized: (provider) => `\u2705 ${provider} \u6388\u6743\u767B\u5F55\u6210\u529F\uFF01`,
+  authFailed: (message) => `\u274C \u6388\u6743\u51FA\u9519: ${message}`,
+  pairingTitle: "\u{1F4F1} \u7535\u8111 \u2194 \u624B\u673A \u4E00\u952E\u52A0\u5BC6\u914D\u5BF9",
+  exportPairing: "\u{1F4E4} \u751F\u6210\u914D\u5BF9\u7801\uFF08\u672C\u673A\u5DF2\u6388\u6743\uFF09",
+  importPairing: "\u{1F4E5} \u5BFC\u5165\u914D\u5BF9\u7801\uFF08\u914D\u7F6E\u5F53\u524D\u8BBE\u5907\uFF09",
+  exportHelp: "\u5728\u7535\u8111\u7AEF\u5B8C\u6210 Google Drive \u6216\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u540E\uFF0C\u8BBE\u7F6E\u4E00\u4E2A\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\u5373\u53EF\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\uFF08AES-256-GCM \u52A0\u5BC6\uFF09\u3002\u5C06\u8BE5\u914D\u5BF9\u7801\u53D1\u9001\u5230\u624B\u673A\u5E76\u5728\u624B\u673A\u7AEF\u7C98\u8D34\u5BFC\u5165\uFF0C\u5373\u53EF\u514D\u53BB\u5728\u624B\u673A\u4E0A\u7E41\u7410\u8F93\u5165\u5BC6\u94A5\u4E0E\u7F51\u9875\u6388\u6743\uFF01",
+  temporaryPassphrase: "\u8BBE\u7F6E\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\uFF08\u81F3\u5C11 4 \u4F4D\uFF0C\u5982 8888\uFF09",
+  pendingCode: "\u70B9\u51FB\u4E0B\u65B9\u300C\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\u300D\u540E\u5C06\u5728\u6B64\u663E\u793A...",
+  generateCode: "\u{1F510} \u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801",
+  pairingGenerated: "\u2705 \u5DF2\u751F\u6210\u5E76\u81EA\u52A8\u590D\u5236\u52A0\u5BC6\u914D\u5BF9\u7801\u5230\u526A\u8D34\u677F\uFF01",
+  copyPairingCode: "\u{1F4CB} \u590D\u5236\u914D\u5BF9\u7801",
+  generateFirst: "\u8BF7\u5148\u751F\u6210\u914D\u5BF9\u7801\u3002",
+  pairingCopied: "\u5DF2\u590D\u5236\u914D\u5BF9\u7801\uFF01",
+  importHelp: "\u7C98\u8D34\u4ECE\u53E6\u4E00\u53F0\u8BBE\u5907\u5BFC\u51FA\u7684 OCS-PAIR-V1: \u5F00\u5934\u914D\u5BF9\u7801\uFF0C\u5E76\u8F93\u5165\u751F\u6210\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4\uFF1A",
+  pastePairingCode: "\u5728\u6B64\u7C98\u8D34 OCS-PAIR-V1:... \u914D\u5BF9\u7801",
+  pairingPassphrase: "\u8F93\u5165\u751F\u6210\u914D\u5BF9\u7801\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4",
+  importSettings: "\u2705 \u89E3\u5BC6\u5E76\u5BFC\u5165\u914D\u7F6E",
+  pairingImported: "\u2705 \u914D\u5BF9\u914D\u7F6E\u5BFC\u5165\u6210\u529F\uFF01\u73B0\u5728\u53EF\u4EE5\u76F4\u63A5\u70B9\u51FB\u300C\u7ACB\u5373\u540C\u6B65\u300D\u4E86\u3002",
+  neverSynced: "\u5C1A\u672A\u6267\u884C\u8FC7\u540C\u6B65",
+  dashboardTitle: "\u2601\uFE0F \u4E91\u7AEF\u540C\u6B65\u63A7\u5236\u4E2D\u5FC3",
+  authorized: (provider) => `\u5DF2\u6388\u6743: ${provider}`,
+  unauthorized: (provider) => `\u672A\u6388\u6743: ${provider}`,
+  deviceInfo: (device, lastSync, encryption) => `\u5F53\u524D\u8BBE\u5907\uFF1A${device}  |  \u4E0A\u6B21\u540C\u6B65\uFF1A${lastSync}  |  \u52A0\u5BC6\uFF1A${encryption}`,
+  encrypted: "\u{1F512} E2EE \u5DF2\u5F00\u542F",
+  unencrypted: "\u{1F513} \u660E\u6587\u540C\u6B65",
+  syncingNow: "\u{1F504} \u6B63\u5728\u540C\u6B65\u4E2D...",
+  dashboardReady: "\u5C31\u7EEA\uFF1A\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5F00\u59CB\u53CC\u5411\u589E\u91CF\u540C\u6B65\u6216\u9884\u89C8\u53D8\u66F4",
+  runSync: "\u{1F504} \u7ACB\u5373\u540C\u6B65",
+  previewChanges: "\u{1F50D} \u9884\u89C8\u53D8\u66F4",
+  previewFailed: (message) => `\u274C \u9884\u89C8\u5931\u8D25: ${message}`,
+  historyButton: "\u{1F558} \u5386\u53F2\u4E0E\u6062\u590D",
+  pairingButton: "\u{1F4F1} \u8BBE\u5907\u914D\u5BF9\u7801",
+  advancedActions: "\u9AD8\u7EA7\u64CD\u4F5C\uFF08\u5F3A\u5236\u8986\u76D6\u63A8\u9001 / \u5F3A\u5236\u62C9\u53D6 / \u6E05\u7A7A\u672C\u5730\u540C\u6B65\u7F13\u5B58\uFF09",
+  forceUpload: "\u2B06\uFE0F \u5F3A\u5236\u4EE5\u672C\u673A\u4E3A\u51C6\u63A8\u9001\u5230\u4E91\u7AEF",
+  forceUploadTitle: "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001\u5230\u4E91\u7AEF",
+  forceUploadWarning: "\u786E\u8BA4\u4EE5\u5F53\u524D\u8BBE\u5907\u7684\u672C\u5730\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u4E91\u7AEF\u5417\uFF1F\uFF08\u4E91\u7AEF\u591A\u51FA\u7684\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\u6216\u5220\u9664\uFF09",
+  confirmForceUpload: "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001",
+  forceDownload: "\u2B07\uFE0F \u5F3A\u5236\u4EE5\u4E91\u7AEF\u4E3A\u51C6\u62C9\u53D6\u5230\u672C\u5730",
+  forceDownloadTitle: "\u786E\u8BA4\u5F3A\u5236\u4ECE\u4E91\u7AEF\u62C9\u53D6",
+  forceDownloadWarning: "\u786E\u8BA4\u4EE5\u4E91\u7AEF\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u672C\u673A\u5417\uFF1F\uFF08\u672C\u673A\u672A\u4E0A\u4F20\u7684\u65B0\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\uFF09",
+  confirmForceDownload: "\u786E\u8BA4\u5F3A\u5236\u62C9\u53D6",
+  resetBaseline: "\u{1F9F9} \u91CD\u7F6E\u672C\u673A\u540C\u6B65\u57FA\u7EBF",
+  baselineReset: "\u5DF2\u91CD\u7F6E\u672C\u673A\u540C\u6B65\u57FA\u7EBF\u8BB0\u5F55\uFF08\u4E0D\u4F1A\u5220\u9664\u4EFB\u4F55\u672C\u5730\u6216\u4E91\u7AEF\u6587\u4EF6\uFF09\u3002",
+  previewTitle: (count) => `\u{1F50D} \u5F85\u540C\u6B65\u53D8\u66F4\u9884\u89C8 (${count} \u9879)`,
+  backToLog: "\u8FD4\u56DE\u6D3B\u52A8\u65E5\u5FD7",
+  noChanges: "\u{1F389} \u672C\u5730\u4ED3\u5E93\u4E0E\u4E91\u7AEF\u5B8C\u5168\u4E00\u81F4\uFF0C\u65E0\u9700\u4EFB\u4F55\u4F20\u8F93\uFF01",
+  activityTitle: (count) => `\u{1F4CB} \u6700\u8FD1\u540C\u6B65\u6D3B\u52A8\u65E5\u5FD7 (${count})`,
+  clearLog: "\u6E05\u7A7A\u65E5\u5FD7",
+  noActivity: "\u6682\u65E0\u540C\u6B65\u8BB0\u5F55",
+  uploadAction: "\u2191 \u4E0A\u4F20",
+  downloadAction: "\u2193 \u4E0B\u8F7D",
+  mergeAction: "\u21C4 \u667A\u80FD\u5408\u5E76",
+  conflictAction: "\u26A0\uFE0F \u51B2\u7A81\u526F\u672C",
+  deleteLocalAction: "\u{1F5D1}\uFE0F \u672C\u5730\u5220\u9664",
+  deleteRemoteAction: "\u{1F5D1}\uFE0F \u4E91\u7AEF\u5220\u9664",
+  baselineAction: "\u2713 \u5BF9\u9F50\u57FA\u7EBF",
+  errorAction: "\u274C \u9519\u8BEF",
+  infoAction: "\u2139\uFE0F \u4FE1\u606F",
+  historyTitle: "\u{1F558} \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6587\u4EF6\u6062\u590D",
+  currentFile: (name) => `\u{1F4C4} \u5F53\u524D\u6587\u4EF6 (${name})`,
+  vaultHistory: "\u{1F5C2}\uFE0F \u5168\u5E93\u5386\u53F2\u4E0E\u5DF2\u5220\u56DE\u6536\u7AD9",
+  authorizeForHistory: "\u8BF7\u5148\u5B8C\u6210\u4E91\u76D8\u8D26\u53F7\u6388\u6743\u540E\u518D\u67E5\u8BE2\u4E91\u7AEF\u5386\u53F2\u7248\u672C\u3002",
+  loadingHistory: (provider) => `\u23F3 \u6B63\u5728\u4ECE ${provider} \u52A0\u8F7D\u5386\u53F2\u5FEB\u7167\u4E0E\u56DE\u6536\u7AD9\u8BB0\u5F55...`,
+  loadFailed: (message) => `\u274C \u52A0\u8F7D\u5931\u8D25: ${message}`,
+  noHistory: "\u6682\u65E0\u4E91\u7AEF\u5386\u53F2\u5FEB\u7167\u6216\u5DF2\u5220\u9664\u6587\u4EF6\u8BB0\u5F55\u3002",
+  trash: "\u{1F5D1}\uFE0F \u56DE\u6536\u7AD9",
+  history: "\u{1F552} \u5386\u53F2\u7248\u672C",
+  snapshotInfo: (device, size) => `\u8BBE\u5907: ${device}  |  \u5927\u5C0F: ${size}`,
+  readingSnapshot: "\u23F3 \u6B63\u5728\u8BFB\u53D6\u5FEB\u7167\u5185\u5BB9...",
+  truncated: "\n...(\u9884\u89C8\u5DF2\u622A\u65AD)",
+  binaryPreview: (size) => `\u4E8C\u8FDB\u5236\u6587\u4EF6\uFF08\u5927\u5C0F: ${size}\uFF09\uFF0C\u652F\u6301\u76F4\u63A5\u6062\u590D\u5230\u672C\u5730\u4ED3\u5E93\u3002`,
+  restoreOriginal: "\u267B\uFE0F \u6062\u590D\u5E76\u8986\u76D6\u539F\u6587\u4EF6",
+  fileRestored: (path) => `\u2705 \u5DF2\u6062\u590D\u6587\u4EF6: ${path}`,
+  restoreCopy: "\u{1F4C4} \u6062\u590D\u4E3A\u65B0\u526F\u672C\u6587\u4EF6",
+  copyRestored: (path) => `\u2705 \u5DF2\u53E6\u5B58\u6062\u590D\u526F\u672C: ${path}`,
+  snapshotFailed: (message) => `\u274C \u5FEB\u7167\u8BFB\u53D6\u6216\u89E3\u5BC6\u5931\u8D25: ${message}`,
+  // settingsTab.ts
+  quickActions: "\u5FEB\u901F\u64CD\u4F5C\u4E0E\u5F53\u524D\u72B6\u6001",
+  connected: (provider) => `\u5F53\u524D\u5DF2\u8FDE\u63A5\uFF1A${provider}`,
+  notConnected: (provider) => `\u5C1A\u672A\u6388\u6743\uFF1A${provider}`,
+  overview: (configDir) => `\u652F\u6301\u684C\u9762\u7AEF\u4E0E\u624B\u673A\u7AEF\u53CC\u5411\u589E\u91CF\u540C\u6B65\u3001\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u3001\u7AEF\u5230\u7AEF AES-256-GCM \u52A0\u5BC6\u3001${configDir} \u914D\u7F6E\u540C\u6B65\u4E0E\u5386\u53F2\u7248\u672C\u6062\u590D\u3002`,
+  syncNow: "\u7ACB\u5373\u540C\u6B65",
+  dashboard: "\u63A7\u5236\u4E2D\u5FC3",
+  devicePairing: "\u8BBE\u5907\u914D\u5BF9\u7801",
+  historyAndRestore: "\u5386\u53F2\u6062\u590D",
+  providerSection: "1. \u4E91\u5B58\u50A8\u670D\u52A1\u5546",
+  activeProvider: "\u6FC0\u6D3B\u7684\u4E91\u5B58\u50A8\u670D\u52A1\u5546",
+  providerHelp: "\u9009\u62E9\u4F7F\u7528 Google Drive \u5B98\u65B9 API \u6216\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API \u8FDB\u884C\u53CC\u5411\u540C\u6B65\u3002",
+  baiduApi: "\u767E\u5EA6\u7F51\u76D8 API",
+  googleSetup: "Google Drive API \u914D\u7F6E\u4E0E\u6388\u6743",
+  baiduSetup: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API \u914D\u7F6E\u4E0E\u6388\u6743",
+  syncSection: "2. \u540C\u6B65\u6A21\u5F0F\u3001\u81EA\u52A8\u540C\u6B65\u4E0E\u51B2\u7A81\u5904\u7406",
+  deviceName: "\u672C\u8BBE\u5907\u663E\u793A\u540D\u79F0",
+  deviceNameHelp: (device) => `\u7559\u7A7A\u5219\u81EA\u52A8\u8BC6\u522B\u4E3A "${device}"\uFF0C\u7528\u4E8E\u6807\u8BB0\u5386\u53F2\u7248\u672C\u548C\u51B2\u7A81\u526F\u672C\u6765\u6E90\u3002`,
+  deviceNamePlaceholder: "\u4F8B\u5982\uFF1A\u6211\u7684\u53F0\u5F0F\u673A / iPhone 16",
+  direction: "\u540C\u6B65\u65B9\u5411",
+  directionHelp: "\u6807\u51C6\u591A\u7AEF\u534F\u4F5C\u8BF7\u4FDD\u6301\u300C\u53CC\u5411\u589E\u91CF\u540C\u6B65\u300D\u3002",
+  twoWay: "\u53CC\u5411\u540C\u6B65\uFF08\u63A8\u8350\uFF09",
+  pushOnly: "\u4EC5\u4E0A\u4F20\uFF08\u672C\u5730\u2192\u4E91\u7AEF\uFF09",
+  pullOnly: "\u4EC5\u62C9\u53D6\uFF08\u4E91\u7AEF\u2192\u672C\u5730\uFF09",
+  conflictStrategy: "\u591A\u7AEF\u540C\u65F6\u4FEE\u6539\u51B2\u7A81\u89E3\u51B3\u7B56\u7565",
+  conflictHelp: "\u300C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u300D\u4F1A\u81EA\u52A8\u878D\u5408\u540C\u4E00\u7BC7\u7B14\u8BB0\u4E0D\u540C\u6BB5\u843D\u7684\u4FEE\u6539\uFF1B\u82E5\u540C\u4E00\u884C\u53D1\u751F\u91CD\u53E0\u51B2\u7A81\u5219\u81EA\u52A8\u4FDD\u7559 .conflict \u51B2\u7A81\u526F\u672C\uFF0C\u7EDD\u4E0D\u4E22\u5931\u4EFB\u4F55\u4E00\u7AEF\u6587\u5B57\u3002",
+  smartMerge: "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\uFF08\u63A8\u8350\uFF09",
+  keepBoth: "\u4FDD\u7559\u53CC\u65B9\u51B2\u7A81\u526F\u672C",
+  preferNewer: "\u8F83\u65B0\u4FEE\u6539\u4F18\u5148",
+  preferLocal: "\u672C\u673A\u4F18\u5148",
+  preferRemote: "\u4E91\u7AEF\u4F18\u5148",
+  syncOnStartup: "\u542F\u52A8\u65F6\u81EA\u52A8\u540C\u6B65",
+  startupHelp: "\u6253\u5F00\u8F6F\u4EF6\u6216\u624B\u673A App \u5C31\u7EEA\u540E\u81EA\u52A8\u62C9\u53D6\u6700\u65B0\u4E91\u7AEF\u53D8\u66F4\u3002",
+  interval: "\u540E\u53F0\u5B9A\u65F6\u81EA\u52A8\u540C\u6B65\u95F4\u9694",
+  intervalHelp: "\u5B9A\u671F\u68C0\u67E5\u4E91\u7AEF\u65B0\u5185\u5BB9\u5E76\u540C\u6B65\u3002",
+  off: "\u5173\u95ED\u5B9A\u65F6\u540C\u6B65",
+  oneMinute: "\u6BCF 1 \u5206\u949F",
+  threeMinutes: "\u6BCF 3 \u5206\u949F",
+  fiveMinutes: "\u6BCF 5 \u5206\u949F\uFF08\u63A8\u8350\uFF09",
+  tenMinutes: "\u6BCF 10 \u5206\u949F",
+  fifteenMinutes: "\u6BCF 15 \u5206\u949F",
+  thirtyMinutes: "\u6BCF 30 \u5206\u949F",
+  sixtyMinutes: "\u6BCF 60 \u5206\u949F",
+  syncOnChange: "\u7F16\u8F91\u7B14\u8BB0\u540E\u5B9E\u65F6\u81EA\u52A8\u540C\u6B65\uFF08\u9632\u6296\uFF09",
+  changeHelp: "\u505C\u6B62\u8F93\u5165\u82E5\u5E72\u79D2\u540E\u81EA\u52A8\u5728\u540E\u53F0\u589E\u91CF\u4E0A\u4F20\u4FEE\u6539\u3002",
+  debounce: "\u7F16\u8F91\u9632\u6296\u7B49\u5F85\u65F6\u95F4\uFF08\u79D2\uFF09",
+  debounceHelp: "\u4FEE\u6539\u6587\u4EF6\u540E\u9759\u7F6E\u591A\u5C11\u79D2\u89E6\u53D1\u540C\u6B65\uFF08\u5EFA\u8BAE 8 ~ 30 \u79D2\uFF09\u3002",
+  encryptionSection: "3. \u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE - AES-256-GCM)",
+  enableEncryption: "\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\u540C\u6B65",
+  encryptionHelp: "\u5F00\u542F\u540E\u6240\u6709\u7B14\u8BB0\u4E0E\u9644\u4EF6\u5728\u672C\u673A\u4F7F\u7528 PBKDF2 + AES-256-GCM \u52A0\u5BC6\u540E\u518D\u4E0A\u4F20\u4E91\u7AEF\u3002\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8\u65F6\u5F3A\u70C8\u5EFA\u8BAE\u5F00\u542F\uFF0C\u65E2\u4FDD\u62A4\u9690\u79C1\u53C8\u53EF\u907F\u514D\u7F51\u76D8\u5185\u5BB9\u5BA1\u67E5\u8BEF\u62E6\u3002",
+  password: "\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801",
+  passwordHelp: "\u8BF7\u7262\u8BB0\u6B64\u5BC6\u7801\uFF01\u7535\u8111\u7AEF\u548C\u624B\u673A\u7AEF\u5FC5\u987B\u586B\u5199\u5B8C\u5168\u76F8\u540C\u7684\u52A0\u5BC6\u5BC6\u7801\uFF1B\u63D2\u4EF6\u4F1A\u81EA\u52A8\u6821\u9A8C\u4E91\u7AEF\u5BC6\u94A5\u6307\u7EB9\u9632\u6B62\u5BC6\u7801\u8F93\u9519\u635F\u574F\u6570\u636E\u3002",
+  passwordPlaceholder: "\u8F93\u5165\u7AEF\u5230\u7AEF\u52A0\u5BC6\u4E3B\u5BC6\u7801",
+  selectiveSection: (configDir) => `4. \u9009\u62E9\u6027\u540C\u6B65\u4E0E\u4ED3\u5E93\u914D\u7F6E (${configDir}) \u540C\u6B65`,
+  excludedFolders: "\u6392\u9664\u6587\u4EF6\u5939",
+  excludedFoldersHelp: "\u6BCF\u884C\u6216\u7528\u9017\u53F7\u5206\u9694\u4E00\u4E2A\u76F8\u5BF9\u8DEF\u5F84\uFF08\u4F8B\u5982\uFF1AArchive, Private/Drafts\uFF09\u3002",
+  maxSize: "\u5355\u6587\u4EF6\u5927\u5C0F\u4E0A\u9650 (MB)",
+  maxSizeHelp: "\u8D85\u8FC7\u6B64\u4F53\u79EF\u7684\u5927\u6587\u4EF6\u5C06\u81EA\u52A8\u8DF3\u8FC7\u540C\u6B65\uFF08\u586B 0 \u8868\u793A\u4E0D\u9650\u5236\uFF09\u3002",
+  syncImages: "\u540C\u6B65\u56FE\u7247\u6587\u4EF6 (png, jpg, svg, webp \u7B49)",
+  syncAudio: "\u540C\u6B65\u97F3\u9891\u6587\u4EF6 (mp3, m4a, wav \u7B49)",
+  syncVideo: "\u540C\u6B65\u89C6\u9891\u6587\u4EF6 (mp4, mov, webm \u7B49)",
+  syncPdf: "\u540C\u6B65 PDF \u6587\u6863",
+  syncOthers: "\u540C\u6B65\u5176\u4ED6\u6240\u6709\u7C7B\u578B\u9644\u4EF6",
+  syncConfig: (configDir) => `\u540C\u6B65 ${configDir} \u4ED3\u5E93\u914D\u7F6E\uFF08\u4E3B\u9898\u3001\u5FEB\u6377\u952E\u3001\u63D2\u4EF6\uFF09`,
+  syncConfigHelp: "\u5DF2\u81EA\u52A8\u6392\u9664\u672C\u63D2\u4EF6\u672C\u5730\u6388\u6743\u51ED\u8BC1\u4E0E\u5404\u8BBE\u5907\u72EC\u7ACB\u7684\u7A97\u53E3\u5E03\u5C40 (workspace.json / workspace-mobile.json)\uFF0C\u786E\u4FDD\u7535\u8111\u7AEF\u548C\u624B\u673A\u7AEF\u4E92\u4E0D\u5E72\u6270\u3002",
+  syncMainSettings: "\u21B3 \u540C\u6B65\u7F16\u8F91\u5668\u3001\u5916\u89C2\u4E0E\u5FEB\u6377\u952E\u8BBE\u7F6E",
+  syncCore: "\u21B3 \u540C\u6B65\u6838\u5FC3\u63D2\u4EF6\u914D\u7F6E\uFF08\u65E5\u8BB0\u3001\u6A21\u677F\u7B49\uFF09",
+  syncThemes: "\u21B3 \u540C\u6B65\u4E3B\u9898\u4E0E CSS \u4EE3\u7801\u7247\u6BB5 (themes / snippets)",
+  syncPlugins: "\u21B3 \u540C\u6B65\u5DF2\u5B89\u88C5\u7684\u7B2C\u4E09\u65B9\u793E\u533A\u63D2\u4EF6\u4E0E\u914D\u7F6E",
+  historySection: "5. \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6062\u590D",
+  keepVersions: "\u4FDD\u7559\u6587\u4EF6\u4FEE\u6539\u5386\u53F2\u5FEB\u7167",
+  keepVersionsHelp: "\u8986\u76D6\u66F4\u65B0\u6587\u4EF6\u524D\u81EA\u52A8\u5728\u4E91\u7AEF .cloud-sync/history \u4E2D\u5F52\u6863\u65E7\u7248\u672C\uFF0C\u652F\u6301\u968F\u65F6\u9884\u89C8\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002",
+  maxVersions: "\u5355\u6587\u4EF6\u6700\u591A\u4FDD\u7559\u5386\u53F2\u7248\u672C\u6570",
+  keepDeleted: "\u5220\u9664\u6587\u4EF6\u65F6\u5907\u4EFD\u81F3\u4E91\u7AEF\u56DE\u6536\u7AD9 (.cloud-sync/trash)",
+  keepDeletedHelp: "\u9632\u6B62\u591A\u7AEF\u8BEF\u5220\u91CD\u8981\u7B14\u8BB0\uFF0C\u53EF\u5728\u300C\u5386\u53F2\u6062\u590D\u300D\u9762\u677F\u4E2D\u4E00\u952E\u627E\u56DE\u3002",
+  googleGuide: "Google Drive API \u914D\u7F6E\u6307\u5357",
+  googleGuideHelp: "Google Cloud Console \u65B0\u5EFA\u9879\u76EE \u2192 \u542F\u7528 Google Drive API \u2192 OAuth \u540C\u610F\u5C4F\u5E55\u6DFB\u52A0\u81EA\u5DF1\u4E3A\u6D4B\u8BD5\u7528\u6237 \u2192 \u521B\u5EFA\u300C\u684C\u9762\u5E94\u7528\u300D\u6216\u300C\u7535\u89C6\u548C\u8F93\u5165\u53D7\u9650\u8BBE\u5907\u300D\u5BA2\u6237\u7AEF ID\uFF1B\u624B\u673A\u7AEF\u63A8\u8350\u4F7F\u7528\u9876\u90E8\u300C\u8BBE\u5907\u914D\u5BF9\u7801\u300D\u4E00\u952E\u5BFC\u5165\u3002",
+  connectedAccount: (account) => `\u5F53\u524D\u5DF2\u7ED1\u5B9A\u8D26\u53F7\uFF1A${account}`,
+  googleSecret: "\u684C\u9762\u5E94\u7528\u6216\u7535\u89C6\u8BBE\u5907\u5BA2\u6237\u7AEF\u751F\u6210\u7684\u5BC6\u94A5\uFF08\u7EAF PKCE \u516C\u5171\u5BA2\u6237\u7AEF\u53EF\u7559\u7A7A\uFF09\u3002",
+  driveScope: "API \u6743\u9650\u8303\u56F4 (Scope)",
+  scopeHelp: "\u63A8\u8350\u4F7F\u7528 drive.file\uFF08\u4EC5\u8BBF\u95EE\u672C\u63D2\u4EF6\u521B\u5EFA\u7684\u540C\u6B65\u76EE\u5F55\uFF0C\u5B89\u5168\u6027\u66F4\u9AD8\u4E14\u652F\u6301\u8BBE\u5907\u9A8C\u8BC1\u7801\u6A21\u5F0F\uFF09\uFF1B\u82E5\u9700\u8BFB\u53D6\u60A8\u624B\u52A8\u4E0A\u4F20\u5230\u4E91\u76D8\u7684\u5916\u90E8\u6587\u4EF6\u53EF\u9009 drive \u5168\u76D8\u6743\u9650\u3002",
+  fileScope: "drive.file\uFF08\u63A8\u8350\uFF09",
+  fullScope: "drive\uFF08\u5168\u76D8\u6743\u9650\uFF09",
+  driveFolder: "Google Drive \u4E91\u7AEF\u540C\u6B65\u6587\u4EF6\u5939\u540D\u79F0",
+  driveFolderHelp: "\u4F4D\u4E8E Google Drive \u6839\u76EE\u5F55\u4E0B\u7684\u4ED3\u5E93\u4E13\u5C5E\u6587\u4EF6\u5939\u540D\u79F0\uFF08\u591A\u53F0\u8BBE\u5907\u8BF7\u4FDD\u6301\u540C\u540D\uFF09\u3002",
+  googleAuthorization: "Google \u8D26\u53F7\u6388\u6743\u4E0E\u8FDE\u63A5\u6D4B\u8BD5",
+  googleAuthHelp: "\u7535\u8111\u7AEF\u53EF\u4E00\u952E\u6D4F\u89C8\u5668\u56DE\u73AF\u767B\u5F55\uFF1B\u624B\u673A\u7AEF\u652F\u6301\u8BBE\u5907\u9A8C\u8BC1\u7801\u767B\u5F55\u6216\u914D\u5BF9\u7801\u5BFC\u5165\u3002",
+  browserAuth: "\u7535\u8111\u7AEF\u4E00\u952E\u6388\u6743",
+  openingBrowser: "\u6B63\u5728\u6253\u5F00\u7CFB\u7EDF\u6D4F\u89C8\u5668\u8FDB\u884C Google \u6388\u6743...",
+  googleAuthorized: "\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01",
+  deviceSignIn: "\u8BBE\u5907\u9A8C\u8BC1\u7801\u767B\u5F55",
+  testConnection: "\u6D4B\u8BD5\u8FDE\u63A5",
+  testingDrive: "\u6B63\u5728\u6D4B\u8BD5 Google Drive \u8FDE\u63A5...",
+  quota: (user, used, total) => `\u2705 ${user} | \u5DF2\u7528 ${used} / ${total}`,
+  connectionFailed: (message) => `\u274C \u8FDE\u63A5\u5931\u8D25: ${message}`,
+  disconnect: "\u9000\u51FA\u6388\u6743",
+  googleDisconnected: "\u5DF2\u6E05\u9664\u672C\u673A Google Drive \u6388\u6743\u51ED\u8BC1\u3002",
+  googleAlternative: "\u5907\u7528\u65B9\u5F0F\uFF1APKCE \u56DE\u8C03\u5730\u5740 / Code \u624B\u52A8\u7C98\u8D34",
+  googleAlternativeHelp: "\u624B\u673A\u6D4F\u89C8\u5668\u4F7F\u7528\u684C\u9762\u5BA2\u6237\u7AEF\u767B\u5F55\u5E76\u8DF3\u8F6C\u5230 127.0.0.1 \u65F6\uFF0C\u76F4\u63A5\u590D\u5236\u5730\u5740\u680F\u5B8C\u6574\u94FE\u63A5\u7C98\u8D34\u5230\u8F93\u5165\u6846\u63D0\u4EA4\u5373\u53EF\u3002",
+  redirectPlaceholder: "\u7C98\u8D34 http://127.0.0.1/?code=... \u6216 code",
+  openAuth: "\u6253\u5F00\u6388\u6743\u9875",
+  submit: "\u63D0\u4EA4",
+  baiduGuide: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u914D\u7F6E\u6307\u5357",
+  baiduGuideHelp: (path) => `\u8BBF\u95EE pan.baidu.com/union \u521B\u5EFA\u5E94\u7528\uFF0C\u83B7\u53D6 AppKey\u3001SecretKey \u53CA\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u3002\u5F53\u524D\u5B8C\u6574\u4E91\u7AEF\u540C\u6B65\u8DEF\u5F84\uFF1A${path}`,
+  baiduAccount: (account) => `\u5F53\u524D\u5DF2\u7ED1\u5B9A\u767E\u5EA6\u8D26\u53F7\uFF1A${account}`,
+  baiduAppKey: "\u767E\u5EA6\u7F51\u76D8 AppKey (Client ID)",
+  baiduAppKeyHint: "\u8F93\u5165\u5F00\u653E\u5E73\u53F0 AppKey",
+  baiduSecret: "\u767E\u5EA6\u7F51\u76D8 SecretKey (Client Secret)",
+  baiduSecretHint: "\u8F93\u5165\u5F00\u653E\u5E73\u53F0 SecretKey",
+  appFolder: "\u5E94\u7528\u76EE\u5F55\u540D\u79F0\uFF08\u5BF9\u5E94 /apps/<\u5E94\u7528\u540D\u79F0>\uFF09",
+  appFolderHelp: "\u5FC5\u987B\u4E0E\u60A8\u5728\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u63A7\u5236\u53F0\u6CE8\u518C\u7684\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u5B8C\u5168\u4E00\u81F4\uFF0C\u5426\u5219\u4E0A\u4F20\u4F1A\u62A5\u76EE\u5F55\u6743\u9650\u9519\u8BEF\u3002",
+  appFolderHint: "\u4F8B\u5982\uFF1Aobsidian_sync",
+  vaultSubfolder: "\u5F53\u524D\u4ED3\u5E93\u5B50\u6587\u4EF6\u5939\u540D\u79F0",
+  subfolderHelp: (path) => `\u5B9E\u9645\u4E91\u7AEF\u8DEF\u5F84\uFF1A${path}\uFF08\u7535\u8111\u7AEF\u4E0E\u624B\u673A\u7AEF\u540C\u6B65\u540C\u4E00\u4ED3\u5E93\u65F6\u8BF7\u4FDD\u6301\u4E00\u81F4\uFF09\u3002`,
+  baiduAuthorization: "\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u4E0E\u8FDE\u63A5\u6D4B\u8BD5",
+  baiduAuthHelp: "\u63A8\u8350\u4F7F\u7528\u626B\u7801 / \u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\uFF08\u624B\u673A\u7AEF\u4E0E\u7535\u8111\u7AEF\u5747\u539F\u751F\u652F\u6301\u81EA\u52A8\u8F6E\u8BE2\u767B\u5F55\uFF09\u3002",
+  qrAuth: "\u626B\u7801 / \u9A8C\u8BC1\u7801\u767B\u5F55",
+  testQuota: "\u6D4B\u8BD5\u8FDE\u63A5\u4E0E\u5BB9\u91CF",
+  testingBaidu: "\u6B63\u5728\u6D4B\u8BD5\u767E\u5EA6\u7F51\u76D8\u8FDE\u63A5...",
+  baiduDisconnected: "\u5DF2\u6E05\u9664\u672C\u673A\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u51ED\u8BC1\u3002",
+  baiduAlternative: "\u5907\u7528\u65B9\u5F0F\uFF1AOOB \u7F51\u9875\u6388\u6743\u7801\u6A21\u5F0F\u767B\u5F55",
+  baiduAlternativeHelp: "\u6253\u5F00\u767E\u5EA6 OOB \u6388\u6743\u7F51\u9875\u540E\u590D\u5236\u9875\u9762\u4E0A\u663E\u793A\u7684\u6388\u6743\u7801\u5E76\u7C98\u8D34\u63D0\u4EA4\u3002",
+  baiduCodeHint: "\u7C98\u8D34\u767E\u5EA6\u6388\u6743\u7801 Code",
+  openBaiduAuth: "\u6253\u5F00 OOB \u6388\u6743\u9875",
+  baiduAuthorized: "\u2705 \u767E\u5EA6\u7F51\u76D8\u6388\u6743\u6210\u529F\uFF01"
+};
+
+// src/i18n/index.ts
+function messagesFor(language) {
+  return /^zh(?:[-_]|$)/i.test(language) ? zh : en;
+}
+var t = messagesFor((0, import_obsidian.getLanguage)());
+
+// src/main.ts
+var import_obsidian7 = require("obsidian");
+
+// src/errors.ts
+var NonRetryableError = class extends Error {
+};
 
 // src/crypto/webcrypto.ts
 var E2EE_MAGIC = new Uint8Array([79, 67, 83, 69, 49]);
@@ -177,7 +918,7 @@ var E2EEEngine = class {
   }
   async encryptBuffer(plain, password, saltBase64) {
     if (!password) {
-      throw new Error("\u5DF2\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\uFF0C\u4F46\u5C1A\u672A\u586B\u5199\u52A0\u5BC6\u5BC6\u7801\u3002");
+      throw new Error(t.passwordMissing);
     }
     const key = await this.deriveKey(password, saltBase64);
     const iv = new Uint8Array(IV_LENGTH);
@@ -201,7 +942,7 @@ var E2EEEngine = class {
       return encrypted;
     }
     if (!password) {
-      throw new Error("\u4E91\u7AEF\u6587\u4EF6\u5DF2\u52A0\u5BC6\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801\u3002");
+      throw new Error(t.encryptedFilePassword);
     }
     const key = await this.deriveKey(password, saltBase64);
     const full = new Uint8Array(encrypted);
@@ -214,13 +955,13 @@ var E2EEEngine = class {
         toArrayBuffer(body)
       );
     } catch {
-      throw new Error("\u7AEF\u5230\u7AEF\u89E3\u5BC6\u5931\u8D25\uFF1A\u52A0\u5BC6\u5BC6\u7801\u4E0D\u6B63\u786E\u6216\u4E91\u7AEF\u6570\u636E\u5DF2\u635F\u574F\u3002");
+      throw new NonRetryableError(t.decryptionFailed);
     }
   }
 };
 
 // src/providers/baiduNetdiskProvider.ts
-var import_obsidian = require("obsidian");
+var import_obsidian2 = require("obsidian");
 
 // src/crypto/md5.ts
 var S = new Uint8Array([
@@ -429,7 +1170,7 @@ async function withRetry(opName, fn, maxAttempts = 3, baseDelayMs = 800) {
     } catch (err) {
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("invalid_grant") || msg.includes("invalid_client") || msg.includes("\u89E3\u5BC6\u5931\u8D25") || msg.includes("\u5C1A\u672A\u6388\u6743")) {
+      if (err instanceof NonRetryableError || msg.includes("invalid_grant") || msg.includes("invalid_client")) {
         throw err;
       }
       if (attempt < maxAttempts) {
@@ -437,7 +1178,7 @@ async function withRetry(opName, fn, maxAttempts = 3, baseDelayMs = 800) {
       }
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error(`${opName} \u91CD\u8BD5\u591A\u6B21\u540E\u5931\u8D25: ${String(lastErr)}`);
+  throw lastErr instanceof Error ? lastErr : new Error(t.retriesFailed(opName, String(lastErr)));
 }
 function formatBytes(bytes) {
   if (bytes === void 0 || bytes === null || isNaN(bytes)) return "-";
@@ -459,7 +1200,7 @@ var BaiduNetdiskProvider = class {
     this.getConfig = getConfig;
     this.onSaveConfig = onSaveConfig;
     this.id = "baidunetdisk";
-    this.displayName = "\u767E\u5EA6\u7F51\u76D8";
+    this.displayName = t.baiduName;
     this.tokenMutex = new AsyncMutex();
     this.fsIdCache = /* @__PURE__ */ new Map();
   }
@@ -498,14 +1239,14 @@ var BaiduNetdiskProvider = class {
   async startDeviceCodeFlow() {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim() || !cfg.secretKey.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u7684 AppKey \u4E0E SecretKey\u3002");
+      throw new Error(t.baiduCredentialsRequired);
     }
     const params = new URLSearchParams({
       response_type: "device_code",
       client_id: cfg.appKey.trim(),
       scope: "basic,netdisk"
     });
-    const resp = await (0, import_obsidian.requestUrl)({
+    const resp = await (0, import_obsidian2.requestUrl)({
       url: `https://openapi.baidu.com/oauth/2.0/device/code?${params.toString()}`,
       method: "GET",
       throw: false
@@ -513,7 +1254,7 @@ var BaiduNetdiskProvider = class {
     const data = resp.json;
     if (resp.status >= 400 || data?.error || !data?.device_code || !data?.user_code) {
       throw new Error(
-        `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u8BBE\u5907\u7801\u5931\u8D25: ${data?.error_description || resp.text}`
+        t.baiduDeviceCodeFailed(data?.error_description || resp.text)
       );
     }
     return {
@@ -533,7 +1274,7 @@ var BaiduNetdiskProvider = class {
       client_id: cfg.appKey.trim(),
       client_secret: cfg.secretKey.trim()
     });
-    const resp = await (0, import_obsidian.requestUrl)({
+    const resp = await (0, import_obsidian2.requestUrl)({
       url: `https://openapi.baidu.com/oauth/2.0/token?${params.toString()}`,
       method: "GET",
       throw: false
@@ -553,7 +1294,7 @@ var BaiduNetdiskProvider = class {
       return "pending";
     }
     throw new Error(
-      `\u767E\u5EA6\u8BBE\u5907\u7801\u6388\u6743\u5931\u8D25: ${data?.error_description || errCode || resp.text}`
+      t.baiduDeviceAuthFailed(data?.error_description || errCode || resp.text)
     );
   }
   // ===========================================================================
@@ -562,7 +1303,7 @@ var BaiduNetdiskProvider = class {
   getOobAuthorizeUrl() {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 AppKey\u3002");
+      throw new Error(t.baiduKeyRequired);
     }
     const params = new URLSearchParams({
       response_type: "code",
@@ -575,7 +1316,7 @@ var BaiduNetdiskProvider = class {
   async exchangeOobCode(rawCode) {
     const cfg = this.getConfig();
     if (!cfg.appKey.trim() || !cfg.secretKey.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199\u767E\u5EA6\u7F51\u76D8 AppKey \u4E0E SecretKey\u3002");
+      throw new Error(t.baiduKeysRequired);
     }
     let code = rawCode.trim();
     if (code.includes("code=")) {
@@ -583,7 +1324,7 @@ var BaiduNetdiskProvider = class {
       if (match) code = decodeURIComponent(match[1]);
     }
     if (!code) {
-      throw new Error("\u8BF7\u8F93\u5165\u6709\u6548\u7684\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u7801 (Authorization Code)\u3002");
+      throw new Error(t.baiduInvalidCode);
     }
     const params = new URLSearchParams({
       grant_type: "authorization_code",
@@ -592,7 +1333,7 @@ var BaiduNetdiskProvider = class {
       client_secret: cfg.secretKey.trim(),
       redirect_uri: "oob"
     });
-    const resp = await (0, import_obsidian.requestUrl)({
+    const resp = await (0, import_obsidian2.requestUrl)({
       url: `https://openapi.baidu.com/oauth/2.0/token?${params.toString()}`,
       method: "GET",
       throw: false
@@ -600,7 +1341,7 @@ var BaiduNetdiskProvider = class {
     const data = resp.json;
     if (resp.status >= 400 || data?.error || !data?.access_token) {
       throw new Error(
-        `\u6362\u53D6\u767E\u5EA6\u7F51\u76D8 Token \u5931\u8D25: ${data?.error_description || resp.text}`
+        t.baiduTokenFailed(data?.error_description || resp.text)
       );
     }
     await this.saveTokens(
@@ -630,7 +1371,7 @@ var BaiduNetdiskProvider = class {
         if (cfg.accessToken && cfg.expiresAt === 0) {
           return cfg.accessToken;
         }
-        throw new Error("\u767E\u5EA6\u7F51\u76D8\u5C1A\u672A\u6388\u6743\u6216\u51ED\u8BC1\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u6388\u6743\u3002");
+        throw new NonRetryableError(t.baiduSignInRequired);
       }
       const params = new URLSearchParams({
         grant_type: "refresh_token",
@@ -638,7 +1379,7 @@ var BaiduNetdiskProvider = class {
         client_id: cfg.appKey.trim(),
         client_secret: cfg.secretKey.trim()
       });
-      const resp = await (0, import_obsidian.requestUrl)({
+      const resp = await (0, import_obsidian2.requestUrl)({
         url: `https://openapi.baidu.com/oauth/2.0/token?${params.toString()}`,
         method: "GET",
         throw: false
@@ -646,7 +1387,7 @@ var BaiduNetdiskProvider = class {
       const data = resp.json;
       if (resp.status >= 400 || data?.error || !data?.access_token) {
         throw new Error(
-          `\u5237\u65B0\u767E\u5EA6\u7F51\u76D8 Access Token \u5931\u8D25: ${data?.error_description || resp.text}`
+          t.baiduRefreshFailed(data?.error_description || resp.text)
         );
       }
       await this.saveTokens(
@@ -659,7 +1400,7 @@ var BaiduNetdiskProvider = class {
   }
   async fetchUserInfo() {
     const token = await this.ensureValidToken();
-    const uResp = await (0, import_obsidian.requestUrl)({
+    const uResp = await (0, import_obsidian2.requestUrl)({
       url: `https://pan.baidu.com/rest/2.0/xpan/nas?method=uinfo&access_token=${encodeURIComponent(
         token
       )}`,
@@ -669,17 +1410,17 @@ var BaiduNetdiskProvider = class {
     const uData = uResp.json;
     if (uResp.status >= 400 || uData?.errno && uData.errno !== 0) {
       throw new Error(
-        `\u67E5\u8BE2\u767E\u5EA6\u7F51\u76D8\u7528\u6237\u4FE1\u606F\u5931\u8D25 (errno ${uData?.errno}): ${uResp.text}`
+        t.baiduAccountFailed(uData?.errno, uResp.text)
       );
     }
-    const name = uData?.netdisk_name || uData?.baidu_name || "\u767E\u5EA6\u7F51\u76D8\u7528\u6237";
+    const name = uData?.netdisk_name || uData?.baidu_name || t.baiduUser;
     const cfg = this.getConfig();
     if (name && name !== cfg.userName) {
       await this.onSaveConfig({ ...cfg, userName: name });
     }
     let used;
     let total;
-    const qResp = await (0, import_obsidian.requestUrl)({
+    const qResp = await (0, import_obsidian2.requestUrl)({
       url: `https://pan.baidu.com/api/quota?access_token=${encodeURIComponent(
         token
       )}&checkfree=1&checkexpire=1`,
@@ -702,7 +1443,7 @@ var BaiduNetdiskProvider = class {
         userDisplay: info.name,
         quotaUsedBytes: info.used,
         quotaTotalBytes: info.total,
-        message: `\u8FDE\u63A5\u6210\u529F\uFF01\u540C\u6B65\u8DEF\u5F84: ${this.getRemoteBasePath()}`
+        message: t.baiduConnected(this.getRemoteBasePath())
       };
     } catch (err) {
       return {
@@ -716,7 +1457,7 @@ var BaiduNetdiskProvider = class {
     const checkUrl = `https://pan.baidu.com/rest/2.0/xpan/file?method=list&access_token=${encodeURIComponent(
       token
     )}&dir=${encodeURIComponent(fullDirPath)}&limit=1`;
-    const checkResp = await (0, import_obsidian.requestUrl)({
+    const checkResp = await (0, import_obsidian2.requestUrl)({
       url: checkUrl,
       method: "GET",
       throw: false
@@ -730,7 +1471,7 @@ var BaiduNetdiskProvider = class {
       isdir: "1",
       rtype: "0"
     });
-    const createResp = await (0, import_obsidian.requestUrl)({
+    const createResp = await (0, import_obsidian2.requestUrl)({
       url: `https://pan.baidu.com/rest/2.0/xpan/file?method=create&access_token=${encodeURIComponent(
         token
       )}`,
@@ -743,7 +1484,7 @@ var BaiduNetdiskProvider = class {
     const errno = createData?.errno;
     if (errno !== 0 && errno !== -8) {
       throw new Error(
-        `\u65E0\u6CD5\u5728\u767E\u5EA6\u7F51\u76D8\u521B\u5EFA\u76EE\u5F55 "${fullDirPath}" (errno=${errno})\u3002\u8BF7\u786E\u8BA4\u300C\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u300D\u4E0E\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u63A7\u5236\u53F0\u6CE8\u518C\u7684\u540D\u79F0\u5B8C\u5168\u4E00\u81F4\uFF01`
+        t.baiduCreateFolderFailed(fullDirPath, errno)
       );
     }
   }
@@ -757,7 +1498,7 @@ var BaiduNetdiskProvider = class {
     let cursor = 0;
     let hasMore = true;
     while (hasMore) {
-      const resp = await withRetry("\u767E\u5EA6\u7F51\u76D8\u9012\u5F52\u5217\u8868", async () => {
+      const resp = await withRetry(t.baiduListFiles, async () => {
         const token = await this.ensureValidToken();
         const params = new URLSearchParams({
           method: "listall",
@@ -768,7 +1509,7 @@ var BaiduNetdiskProvider = class {
           limit: "1000",
           cursor: String(cursor)
         });
-        const r = await (0, import_obsidian.requestUrl)({
+        const r = await (0, import_obsidian2.requestUrl)({
           url: `https://pan.baidu.com/rest/2.0/xpan/multimedia?${params.toString()}`,
           method: "GET",
           throw: false
@@ -776,7 +1517,7 @@ var BaiduNetdiskProvider = class {
         const parsed = r.json;
         if (parsed?.errno === 31034) {
           await sleepMs(1500);
-          throw new Error("\u767E\u5EA6\u7F51\u76D8\u63A5\u53E3\u9891\u7387\u9650\u5236 (31034)\uFF0C\u6B63\u5728\u91CD\u8BD5...");
+          throw new Error(t.baiduRateLimited);
         }
         return r;
       });
@@ -825,7 +1566,7 @@ var BaiduNetdiskProvider = class {
           start: String(start),
           limit: String(limit)
         });
-        const resp = await (0, import_obsidian.requestUrl)({
+        const resp = await (0, import_obsidian2.requestUrl)({
           url: `https://pan.baidu.com/rest/2.0/xpan/file?${params.toString()}`,
           method: "GET",
           throw: false
@@ -834,7 +1575,7 @@ var BaiduNetdiskProvider = class {
         const errno = data?.errno;
         if (errno === -9) break;
         if (errno && errno !== 0) {
-          throw new Error(`\u767E\u5EA6\u7F51\u76D8\u8BFB\u53D6\u76EE\u5F55\u5931\u8D25 (errno=${errno}): ${dir}`);
+          throw new Error(t.baiduListFailed(errno, dir));
         }
         const list = data?.list || [];
         for (const item of list) {
@@ -870,7 +1611,7 @@ var BaiduNetdiskProvider = class {
     const uploadBuffer = isEmptyPlain ? toArrayBuffer(EMPTY_FILE_SENTINEL) : data;
     const blockMd5s = computeBaiduBlockMd5List(uploadBuffer, BAIDU_SLICE_BYTES);
     const mtimeSec = Math.max(1, Math.floor(mtime / 1e3));
-    return withRetry(`\u767E\u5EA6\u7F51\u76D8\u4E0A\u4F20 ${remotePath}`, async () => {
+    return withRetry(t.baiduUpload(remotePath), async () => {
       const token = await this.ensureValidToken();
       const preBody = new URLSearchParams({
         path: fullPath,
@@ -882,7 +1623,7 @@ var BaiduNetdiskProvider = class {
         local_ctime: String(mtimeSec),
         local_mtime: String(mtimeSec)
       });
-      const preResp = await (0, import_obsidian.requestUrl)({
+      const preResp = await (0, import_obsidian2.requestUrl)({
         url: `https://pan.baidu.com/rest/2.0/xpan/file?method=precreate&access_token=${encodeURIComponent(
           token
         )}`,
@@ -894,7 +1635,7 @@ var BaiduNetdiskProvider = class {
       const preJson = preResp.json;
       if (preResp.status >= 400 || preJson?.errno && preJson.errno !== 0) {
         throw new Error(
-          `\u767E\u5EA6\u7F51\u76D8\u9884\u4E0A\u4F20\u5931\u8D25 (errno=${preJson?.errno}): ${preResp.text}`
+          t.baiduPreUploadFailed(preJson?.errno, preResp.text)
         );
       }
       if (preJson?.return_type === 2 && preJson.info?.fs_id !== void 0) {
@@ -940,7 +1681,7 @@ Content-Type: application/octet-stream\r
           uploadid: uploadId,
           partseq: String(partSeq)
         });
-        const partResp = await (0, import_obsidian.requestUrl)({
+        const partResp = await (0, import_obsidian2.requestUrl)({
           url: `https://d.pcs.baidu.com/rest/2.0/pcs/superfile2?${pcsParams.toString()}`,
           method: "POST",
           headers: {
@@ -952,7 +1693,7 @@ Content-Type: application/octet-stream\r
         const partJson = partResp.json;
         if (partResp.status >= 400 || partJson?.error_code && partJson.error_code !== 0) {
           throw new Error(
-            `\u767E\u5EA6\u7F51\u76D8\u5206\u7247 #${partSeq} \u4E0A\u4F20\u5931\u8D25: ${partResp.text}`
+            t.baiduChunkFailed(partSeq, partResp.text)
           );
         }
       }
@@ -966,7 +1707,7 @@ Content-Type: application/octet-stream\r
         local_ctime: String(mtimeSec),
         local_mtime: String(mtimeSec)
       });
-      const createResp = await (0, import_obsidian.requestUrl)({
+      const createResp = await (0, import_obsidian2.requestUrl)({
         url: `https://pan.baidu.com/rest/2.0/xpan/file?method=create&access_token=${encodeURIComponent(
           token
         )}`,
@@ -978,7 +1719,7 @@ Content-Type: application/octet-stream\r
       const createJson = createResp.json;
       if (createResp.status >= 400 || createJson?.errno && createJson.errno !== 0) {
         throw new Error(
-          `\u767E\u5EA6\u7F51\u76D8\u5408\u5E76\u6587\u4EF6\u5931\u8D25 (errno=${createJson?.errno}): ${createResp.text}`
+          t.baiduAssemblyFailed(createJson?.errno, createResp.text)
         );
       }
       const fsId = String(createJson?.fs_id ?? "");
@@ -1002,9 +1743,9 @@ Content-Type: application/octet-stream\r
       fsId = await this.resolveFsIdByPath(fullPath);
     }
     if (!fsId) {
-      throw new Error(`\u767E\u5EA6\u7F51\u76D8\u4E2D\u627E\u4E0D\u5230\u6587\u4EF6: ${fullPath}`);
+      throw new Error(t.baiduFileMissing(fullPath));
     }
-    const raw = await withRetry(`\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D ${remotePath}`, async () => {
+    const raw = await withRetry(t.baiduDownload(remotePath), async () => {
       const token = await this.ensureValidToken();
       const metaParams = new URLSearchParams({
         method: "filemetas",
@@ -1012,7 +1753,7 @@ Content-Type: application/octet-stream\r
         fsids: `[${fsId}]`,
         dlink: "1"
       });
-      const metaResp = await (0, import_obsidian.requestUrl)({
+      const metaResp = await (0, import_obsidian2.requestUrl)({
         url: `https://pan.baidu.com/rest/2.0/xpan/multimedia?${metaParams.toString()}`,
         method: "GET",
         throw: false
@@ -1020,7 +1761,7 @@ Content-Type: application/octet-stream\r
       const metaJson = metaResp.json;
       if (metaResp.status >= 400 || metaJson?.errno && metaJson.errno !== 0) {
         throw new Error(
-          `\u83B7\u53D6\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u94FE\u63A5\u5931\u8D25 (errno=${metaJson?.errno}): ${metaResp.text}`
+          t.baiduDownloadLinkFailed(metaJson?.errno, metaResp.text)
         );
       }
       const dlink = metaJson?.list?.[0]?.dlink;
@@ -1029,12 +1770,12 @@ Content-Type: application/octet-stream\r
         const refreshed = await this.resolveFsIdByPath(fullPath);
         if (refreshed && refreshed !== fsId) {
           fsId = refreshed;
-          throw new Error("fs_id \u5DF2\u66F4\u65B0\uFF0C\u6B63\u5728\u91CD\u65B0\u83B7\u53D6\u4E0B\u8F7D\u76F4\u94FE...");
+          throw new Error(t.baiduIdChanged);
         }
-        throw new Error(`\u767E\u5EA6\u7F51\u76D8\u672A\u8FD4\u56DE dlink: ${remotePath}`);
+        throw new Error(t.baiduNoLink(remotePath));
       }
       const dlUrl = dlink.includes("?") ? `${dlink}&access_token=${encodeURIComponent(token)}` : `${dlink}?access_token=${encodeURIComponent(token)}`;
-      const dlResp = await (0, import_obsidian.requestUrl)({
+      const dlResp = await (0, import_obsidian2.requestUrl)({
         url: dlUrl,
         method: "GET",
         headers: {
@@ -1044,7 +1785,7 @@ Content-Type: application/octet-stream\r
       });
       if (dlResp.status >= 400) {
         throw new Error(
-          `\u767E\u5EA6\u7F51\u76D8\u4E0B\u8F7D\u6587\u4EF6\u5185\u5BB9\u5931\u8D25 (${dlResp.status}): ${dlResp.text}`
+          t.baiduDownloadFailed(dlResp.status, dlResp.text)
         );
       }
       return dlResp.arrayBuffer;
@@ -1077,7 +1818,7 @@ Content-Type: application/octet-stream\r
         start: String(start),
         limit: String(limit)
       });
-      const resp = await (0, import_obsidian.requestUrl)({
+      const resp = await (0, import_obsidian2.requestUrl)({
         url: `https://pan.baidu.com/rest/2.0/xpan/file?${params.toString()}`,
         method: "GET",
         throw: false
@@ -1102,13 +1843,13 @@ Content-Type: application/octet-stream\r
   async deleteFile(remotePath) {
     const fullPath = this.toFullBaiduPath(remotePath);
     this.fsIdCache.delete(fullPath);
-    await withRetry(`\u767E\u5EA6\u7F51\u76D8\u5220\u9664 ${remotePath}`, async () => {
+    await withRetry(t.baiduDelete(remotePath), async () => {
       const token = await this.ensureValidToken();
       const body = new URLSearchParams({
         async: "0",
         filelist: JSON.stringify([fullPath])
       });
-      const resp = await (0, import_obsidian.requestUrl)({
+      const resp = await (0, import_obsidian2.requestUrl)({
         url: `https://pan.baidu.com/rest/2.0/xpan/file?method=filemanager&opera=delete&access_token=${encodeURIComponent(
           token
         )}`,
@@ -1120,14 +1861,14 @@ Content-Type: application/octet-stream\r
       const data = resp.json;
       const errno = data?.errno;
       if (resp.status >= 400 || errno && errno !== 0 && errno !== -9 && errno !== 12) {
-        throw new Error(`\u767E\u5EA6\u7F51\u76D8\u5220\u9664\u5931\u8D25 (errno=${errno}): ${resp.text}`);
+        throw new Error(t.baiduDeleteFailed(errno, resp.text));
       }
     });
   }
 };
 
 // src/providers/googleDriveProvider.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 var FOLDER_MIME = "application/vnd.google-apps.folder";
 var RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
 var RESUMABLE_CHUNK_BYTES = 4 * 1024 * 1024;
@@ -1156,19 +1897,19 @@ var GoogleDriveProvider = class {
   // OAuth 2.0 Method 1: Desktop Automatic Loopback Server (127.0.0.1 + PKCE)
   // ===========================================================================
   async authorizeDesktopLoopback(timeoutMs = 18e4) {
-    if (!import_obsidian2.Platform.isDesktopApp) {
+    if (!import_obsidian3.Platform.isDesktopApp) {
       throw new Error(
-        "\u672C\u5730\u56DE\u73AF\u76D1\u542C\u4EC5\u652F\u6301\u684C\u9762\u7AEF\uFF0C\u624B\u673A\u7AEF\u8BF7\u4F7F\u7528\u300C\u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\u300D\u6216\u300C\u624B\u52A8\u7C98\u8D34\u6388\u6743\u7801/\u914D\u5BF9\u7801\u300D\u3002"
+        t.desktopOnly
       );
     }
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199 Google Cloud OAuth Client ID\u3002");
+      throw new Error(t.googleClientIdRequired);
     }
     const req = window.require;
     if (!req) {
       throw new Error(
-        "\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u652F\u6301\u672C\u5730 HTTP \u76D1\u542C\uFF0C\u8BF7\u6539\u7528\u624B\u52A8\u7C98\u8D34\u6A21\u5F0F\u6216\u8BBE\u5907\u7801\u6A21\u5F0F\u3002"
+        t.localCallbackUnavailable
       );
     }
     const http = req("http");
@@ -1184,18 +1925,18 @@ var GoogleDriveProvider = class {
             if (errParam) {
               res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
               res.end(
-                `<h2>\u274C Google \u6388\u6743\u88AB\u53D6\u6D88\u6216\u5931\u8D25: ${errParam}</h2><p>\u60A8\u53EF\u4EE5\u5173\u95ED\u6B64\u9875\u9762\u8FD4\u56DE Obsidian\u3002</p>`
+                `<h2>${t.googleAuthFailedPage}</h2><p>${t.closeBrowserPage}</p>`
               );
               if (!settled) {
                 settled = true;
                 server.close();
-                reject(new Error(`Google OAuth \u9519\u8BEF: ${errParam}`));
+                reject(new Error(t.googleOAuthError(errParam)));
               }
               return;
             }
             if (!code) {
               res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-              res.end("Waiting for Google OAuth callback...");
+              res.end(t.googleWaiting);
               return;
             }
             const addr = server.address();
@@ -1204,7 +1945,7 @@ var GoogleDriveProvider = class {
             await this.exchangeCodeForToken(code, verifier, redirectUri);
             res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
             res.end(
-              `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;"><h2>\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01</h2><p>\u8BF7\u5173\u95ED\u6B64\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u5E76\u8FD4\u56DE Obsidian\u3002</p></body></html>`
+              `<!DOCTYPE html><html><body style="font-family:system-ui;text-align:center;padding:48px;"><h2>${t.googleConnectedPage}</h2><p>${t.closeBrowserPage}</p></body></html>`
             );
             if (!settled) {
               settled = true;
@@ -1214,7 +1955,7 @@ var GoogleDriveProvider = class {
           } catch (err) {
             const errorObj = err instanceof Error ? err : new Error(String(err));
             res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(`<h2>\u274C Token \u6362\u53D6\u5931\u8D25</h2><pre>${errorObj.message}</pre>`);
+            res.end(`<h2>${t.tokenFailedPage}</h2><p>${t.closeBrowserPage}</p>`);
             if (!settled) {
               settled = true;
               server.close();
@@ -1227,7 +1968,7 @@ var GoogleDriveProvider = class {
         if (!settled) {
           settled = true;
           server.close();
-          reject(new Error("\u7B49\u5F85\u6D4F\u89C8\u5668\u5B8C\u6210 Google \u6388\u6743\u8D85\u65F6\uFF083 \u5206\u949F\uFF09\u3002"));
+          reject(new Error(t.googleTimeout));
         }
       }, timeoutMs);
       server.listen(0, "127.0.0.1", () => {
@@ -1246,7 +1987,7 @@ var GoogleDriveProvider = class {
   async startManualPkceAuth() {
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
-      throw new Error("\u8BF7\u5148\u586B\u5199 Google Cloud OAuth Client ID\u3002");
+      throw new Error(t.googleClientIdRequired);
     }
     const { verifier, challenge } = await generatePkcePair();
     const redirectUri = cfg.customRedirectUri.trim() || "http://127.0.0.1";
@@ -1255,11 +1996,11 @@ var GoogleDriveProvider = class {
   }
   async finishManualPkceAuth(pastedInput) {
     if (!this.pendingPkce) {
-      throw new Error("\u8BF7\u5148\u70B9\u51FB\u300C\u6253\u5F00\u6388\u6743\u94FE\u63A5\u300D\u751F\u6210 PKCE \u4F1A\u8BDD\u540E\u518D\u7C98\u8D34\u6388\u6743\u7801\u3002");
+      throw new Error(t.startPkceFirst);
     }
     const raw = pastedInput.trim();
     if (!raw) {
-      throw new Error("\u8BF7\u7C98\u8D34\u91CD\u5B9A\u5411\u540E\u7684\u5B8C\u6574\u7F51\u5740\u6216 code \u53C2\u6570\u503C\u3002");
+      throw new Error(t.pasteRedirectUrl);
     }
     let code = raw;
     if (raw.includes("code=")) {
@@ -1302,7 +2043,7 @@ var GoogleDriveProvider = class {
     if (cfg.clientSecret.trim()) {
       body.set("client_secret", cfg.clientSecret.trim());
     }
-    const resp = await (0, import_obsidian2.requestUrl)({
+    const resp = await (0, import_obsidian3.requestUrl)({
       url: "https://oauth2.googleapis.com/token",
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1310,11 +2051,11 @@ var GoogleDriveProvider = class {
       throw: false
     });
     if (resp.status >= 400) {
-      throw new Error(`Google Token \u4EA4\u6362\u5931\u8D25 (${resp.status}): ${resp.text}`);
+      throw new Error(t.googleTokenFailed(resp.status, resp.text));
     }
     const data = resp.json;
     if (!data.access_token) {
-      throw new Error(`Google \u672A\u8FD4\u56DE access_token: ${resp.text}`);
+      throw new Error(t.googleMissingToken(resp.text));
     }
     const updated = {
       ...cfg,
@@ -1332,14 +2073,14 @@ var GoogleDriveProvider = class {
     const cfg = this.getConfig();
     if (!cfg.clientId.trim()) {
       throw new Error(
-        "\u8BF7\u5148\u586B\u5199 Google OAuth Client ID\uFF08\u5BA2\u6237\u7AEF\u7C7B\u578B\u9700\u9009 TVs and Limited-Input devices\uFF09\u3002"
+        t.googleTvClientRequired
       );
     }
     const body = new URLSearchParams({
       client_id: cfg.clientId.trim(),
       scope: "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email"
     });
-    const resp = await (0, import_obsidian2.requestUrl)({
+    const resp = await (0, import_obsidian3.requestUrl)({
       url: "https://oauth2.googleapis.com/device/code",
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1348,7 +2089,7 @@ var GoogleDriveProvider = class {
     });
     if (resp.status >= 400) {
       throw new Error(
-        `Google \u8BBE\u5907\u7801\u83B7\u53D6\u5931\u8D25 (${resp.status}): ${resp.text}\uFF08\u63D0\u793A\uFF1A\u8BBE\u5907\u7801\u6A21\u5F0F\u9700\u5728 Google Cloud \u521B\u5EFA\u300C\u7535\u89C6\u548C\u8F93\u5165\u53D7\u9650\u8BBE\u5907\u300D\u7C7B\u578B\u7684\u5BA2\u6237\u7AEF ID\uFF09`
+        t.googleDeviceCodeFailed(resp.status, resp.text)
       );
     }
     const data = resp.json;
@@ -1370,7 +2111,7 @@ var GoogleDriveProvider = class {
     if (cfg.clientSecret.trim()) {
       body.set("client_secret", cfg.clientSecret.trim());
     }
-    const resp = await (0, import_obsidian2.requestUrl)({
+    const resp = await (0, import_obsidian3.requestUrl)({
       url: "https://oauth2.googleapis.com/token",
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1394,7 +2135,7 @@ var GoogleDriveProvider = class {
     if (errCode === "authorization_pending" || errCode === "slow_down") {
       return "pending";
     }
-    throw new Error(`\u8BBE\u5907\u6388\u6743\u5931\u8D25: ${errCode || resp.text}`);
+    throw new Error(t.deviceAuthFailed(errCode || resp.text));
   }
   // ===========================================================================
   // Token Management & Profile
@@ -1403,15 +2144,13 @@ var GoogleDriveProvider = class {
     return this.tokenMutex.runExclusive(async () => {
       const cfg = this.getConfig();
       if (!cfg.clientId) {
-        throw new Error("Google Drive \u5C1A\u672A\u914D\u7F6E Client ID\u3002");
+        throw new Error(t.googleClientIdMissing);
       }
       if (cfg.accessToken && Date.now() < cfg.expiresAt) {
         return cfg.accessToken;
       }
       if (!cfg.refreshToken) {
-        throw new Error(
-          "Google Drive \u5C1A\u672A\u6388\u6743\u6216\u6388\u6743\u5DF2\u5931\u6548\uFF0C\u8BF7\u5728\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u767B\u5F55\u3002"
-        );
+        throw new NonRetryableError(t.googleSignInRequired);
       }
       const body = new URLSearchParams({
         client_id: cfg.clientId.trim(),
@@ -1421,7 +2160,7 @@ var GoogleDriveProvider = class {
       if (cfg.clientSecret.trim()) {
         body.set("client_secret", cfg.clientSecret.trim());
       }
-      const resp = await (0, import_obsidian2.requestUrl)({
+      const resp = await (0, import_obsidian3.requestUrl)({
         url: "https://oauth2.googleapis.com/token",
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1430,12 +2169,12 @@ var GoogleDriveProvider = class {
       });
       if (resp.status >= 400) {
         throw new Error(
-          `\u5237\u65B0 Google Access Token \u5931\u8D25 (${resp.status}): ${resp.text}`
+          t.googleRefreshFailed(resp.status, resp.text)
         );
       }
       const data = resp.json;
       if (!data.access_token) {
-        throw new Error(`\u5237\u65B0 Google Token \u672A\u8FD4\u56DE access_token: ${resp.text}`);
+        throw new Error(t.googleRefreshMissingToken(resp.text));
       }
       const updated = {
         ...cfg,
@@ -1448,7 +2187,7 @@ var GoogleDriveProvider = class {
   }
   async fetchUserProfile() {
     const token = await this.ensureValidToken();
-    const resp = await (0, import_obsidian2.requestUrl)({
+    const resp = await (0, import_obsidian3.requestUrl)({
       url: "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName),storageQuota(usage,limit)",
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
@@ -1456,7 +2195,7 @@ var GoogleDriveProvider = class {
     });
     if (resp.status >= 400) {
       throw new Error(
-        `\u67E5\u8BE2 Google Drive \u8D26\u6237\u4FE1\u606F\u5931\u8D25 (${resp.status}): ${resp.text}`
+        t.googleAccountFailed(resp.status, resp.text)
       );
     }
     const data = resp.json;
@@ -1480,7 +2219,7 @@ var GoogleDriveProvider = class {
         userDisplay: info.email || "Google User",
         quotaUsedBytes: info.usage,
         quotaTotalBytes: info.limit,
-        message: `\u8FDE\u63A5\u6210\u529F\uFF01\u4E91\u7AEF\u76EE\u5F55 ID: ${rootId}`
+        message: t.googleConnected(rootId)
       };
     } catch (err) {
       return {
@@ -1505,7 +2244,7 @@ var GoogleDriveProvider = class {
       const folderName = (cfg.rootFolderName || "ObsidianVaultSync").trim();
       const token = await this.ensureValidToken();
       if (cfg.rootFolderId) {
-        const checkResp = await (0, import_obsidian2.requestUrl)({
+        const checkResp = await (0, import_obsidian3.requestUrl)({
           url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
             cfg.rootFolderId
           )}?fields=id,name,trashed`,
@@ -1522,7 +2261,7 @@ var GoogleDriveProvider = class {
       const q = `name = '${this.escapeQueryValue(
         folderName
       )}' and mimeType = '${FOLDER_MIME}' and 'root' in parents and trashed = false`;
-      const searchResp = await (0, import_obsidian2.requestUrl)({
+      const searchResp = await (0, import_obsidian3.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
           q
         )}&fields=files(id,name)&pageSize=5`,
@@ -1537,7 +2276,7 @@ var GoogleDriveProvider = class {
         this.folderCache.set("", foundId);
         return foundId;
       }
-      const createResp = await (0, import_obsidian2.requestUrl)({
+      const createResp = await (0, import_obsidian3.requestUrl)({
         url: "https://www.googleapis.com/drive/v3/files?fields=id",
         method: "POST",
         headers: {
@@ -1553,7 +2292,7 @@ var GoogleDriveProvider = class {
       });
       if (createResp.status >= 400) {
         throw new Error(
-          `\u521B\u5EFA Google Drive \u6839\u76EE\u5F55\u5931\u8D25 (${createResp.status}): ${createResp.text}`
+          t.googleCreateRootFailed(createResp.status, createResp.text)
         );
       }
       const created = createResp.json;
@@ -1590,7 +2329,7 @@ var GoogleDriveProvider = class {
         const q = `name = '${this.escapeQueryValue(
           segment
         )}' and mimeType = '${FOLDER_MIME}' and '${currentParentId}' in parents and trashed = false`;
-        const searchResp = await (0, import_obsidian2.requestUrl)({
+        const searchResp = await (0, import_obsidian3.requestUrl)({
           url: `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
             q
           )}&fields=files(id)&pageSize=5`,
@@ -1604,7 +2343,7 @@ var GoogleDriveProvider = class {
           this.folderCache.set(builtPath, currentParentId);
           continue;
         }
-        const createResp = await (0, import_obsidian2.requestUrl)({
+        const createResp = await (0, import_obsidian3.requestUrl)({
           url: "https://www.googleapis.com/drive/v3/files?fields=id",
           method: "POST",
           headers: {
@@ -1620,7 +2359,7 @@ var GoogleDriveProvider = class {
         });
         if (createResp.status >= 400) {
           throw new Error(
-            `\u521B\u5EFA\u5B50\u76EE\u5F55 "${builtPath}" \u5931\u8D25 (${createResp.status}): ${createResp.text}`
+            t.googleCreateFolderFailed(builtPath, createResp.status, createResp.text)
           );
         }
         const created = createResp.json;
@@ -1651,7 +2390,7 @@ var GoogleDriveProvider = class {
           });
           if (pageToken) urlParams.set("pageToken", pageToken);
           const resp = await withRetry("Google Drive list", async () => {
-            const r = await (0, import_obsidian2.requestUrl)({
+            const r = await (0, import_obsidian3.requestUrl)({
               url: `https://www.googleapis.com/drive/v3/files?${urlParams.toString()}`,
               method: "GET",
               headers: { Authorization: `Bearer ${token}` },
@@ -1659,7 +2398,7 @@ var GoogleDriveProvider = class {
             });
             if (r.status >= 400) {
               throw new Error(
-                `Google Drive \u5217\u8868\u8BF7\u6C42\u5931\u8D25 (${r.status}): ${r.text}`
+                t.googleListFailed(r.status, r.text)
               );
             }
             return r;
@@ -1704,14 +2443,14 @@ var GoogleDriveProvider = class {
     if (!resolvedId) {
       const found = await this.findFileIdByPath(remotePath);
       if (!found) {
-        throw new Error(`Google Drive \u4E2D\u627E\u4E0D\u5230\u6587\u4EF6: ${remotePath}`);
+        throw new Error(t.googleFileMissing(remotePath));
       }
       resolvedId = found;
     }
     const targetFileId = resolvedId;
-    return withRetry(`\u4E0B\u8F7D ${remotePath}`, async () => {
+    return withRetry(t.downloadFile(remotePath), async () => {
       const token = await this.ensureValidToken();
-      const resp = await (0, import_obsidian2.requestUrl)({
+      const resp = await (0, import_obsidian3.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
           targetFileId
         )}?alt=media`,
@@ -1721,7 +2460,7 @@ var GoogleDriveProvider = class {
       });
       if (resp.status >= 400) {
         throw new Error(
-          `\u4E0B\u8F7D Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`
+          t.googleDownloadFailed(resp.status, resp.text)
         );
       }
       return resp.arrayBuffer;
@@ -1744,7 +2483,7 @@ var GoogleDriveProvider = class {
         targetId
       );
     }
-    return withRetry(`\u4E0A\u4F20 ${normPath}`, async () => {
+    return withRetry(t.uploadFile(normPath), async () => {
       const token = await this.ensureValidToken();
       const boundary = `----ObsidianCloudVaultSync${Date.now().toString(16)}`;
       const metadata = {
@@ -1775,7 +2514,7 @@ Content-Type: application/octet-stream\r
       const url = targetId ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(
         targetId
       )}?uploadType=multipart&fields=id,size,md5Checksum,modifiedTime` : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size,md5Checksum,modifiedTime`;
-      const resp = await (0, import_obsidian2.requestUrl)({
+      const resp = await (0, import_obsidian3.requestUrl)({
         url,
         method: targetId ? "PATCH" : "POST",
         headers: {
@@ -1790,7 +2529,7 @@ Content-Type: application/octet-stream\r
         throw new Error("Target file 404, retrying as new file");
       }
       if (resp.status >= 400) {
-        throw new Error(`\u4E0A\u4F20 Google Drive \u5931\u8D25 (${resp.status}): ${resp.text}`);
+        throw new Error(t.googleUploadFailed(resp.status, resp.text));
       }
       const item = resp.json;
       return {
@@ -1814,7 +2553,7 @@ Content-Type: application/octet-stream\r
     const initUrl = targetId ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(
       targetId
     )}?uploadType=resumable&fields=id,size,md5Checksum,modifiedTime` : `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,md5Checksum,modifiedTime`;
-    const initResp = await (0, import_obsidian2.requestUrl)({
+    const initResp = await (0, import_obsidian3.requestUrl)({
       url: initUrl,
       method: targetId ? "PATCH" : "POST",
       headers: {
@@ -1828,13 +2567,13 @@ Content-Type: application/octet-stream\r
     });
     if (initResp.status >= 400) {
       throw new Error(
-        `\u521D\u59CB\u5316 Google Drive \u65AD\u70B9\u4E0A\u4F20\u5931\u8D25 (${initResp.status}): ${initResp.text}`
+        t.googleResumeFailed(initResp.status, initResp.text)
       );
     }
     const sessionUri = initResp.headers["location"] || initResp.headers["Location"];
     if (!sessionUri) {
       throw new Error(
-        "Google Drive \u672A\u8FD4\u56DE\u65AD\u70B9\u4E0A\u4F20\u4F1A\u8BDD\u5730\u5740 (Location Header)\u3002"
+        t.googleMissingLocation
       );
     }
     const fullBytes = new Uint8Array(data);
@@ -1843,8 +2582,8 @@ Content-Type: application/octet-stream\r
     while (offset < fullBytes.byteLength) {
       const end = Math.min(offset + RESUMABLE_CHUNK_BYTES, fullBytes.byteLength);
       const chunk = toArrayBuffer(fullBytes.subarray(offset, end));
-      const putResp = await withRetry(`\u5206\u7247\u4E0A\u4F20 ${normPath}`, async () => {
-        const r = await (0, import_obsidian2.requestUrl)({
+      const putResp = await withRetry(t.uploadChunk(normPath), async () => {
+        const r = await (0, import_obsidian3.requestUrl)({
           url: sessionUri,
           method: "PUT",
           headers: {
@@ -1855,7 +2594,7 @@ Content-Type: application/octet-stream\r
           throw: false
         });
         if (r.status !== 200 && r.status !== 201 && r.status !== 308) {
-          throw new Error(`\u5206\u7247\u4E0A\u4F20\u5931\u8D25 (${r.status}): ${r.text}`);
+          throw new Error(t.googleChunkFailed(r.status, r.text));
         }
         return r;
       });
@@ -1879,9 +2618,9 @@ Content-Type: application/octet-stream\r
     }
     if (!resolvedId) return;
     const targetFileId = resolvedId;
-    await withRetry(`\u5220\u9664 ${remotePath}`, async () => {
+    await withRetry(t.deleteFile(remotePath), async () => {
       const token = await this.ensureValidToken();
-      const resp = await (0, import_obsidian2.requestUrl)({
+      const resp = await (0, import_obsidian3.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
           targetFileId
         )}`,
@@ -1895,7 +2634,7 @@ Content-Type: application/octet-stream\r
       });
       if (resp.status >= 400 && resp.status !== 404) {
         throw new Error(
-          `\u5220\u9664 Google Drive \u6587\u4EF6\u5931\u8D25 (${resp.status}): ${resp.text}`
+          t.googleDeleteFailed(resp.status, resp.text)
         );
       }
     });
@@ -1905,7 +2644,7 @@ Content-Type: application/octet-stream\r
     const q = `name = '${this.escapeQueryValue(
       fileName
     )}' and mimeType != '${FOLDER_MIME}' and '${parentId}' in parents and trashed = false`;
-    const resp = await (0, import_obsidian2.requestUrl)({
+    const resp = await (0, import_obsidian3.requestUrl)({
       url: `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
         q
       )}&fields=files(id)&pageSize=2`,
@@ -1929,7 +2668,7 @@ Content-Type: application/octet-stream\r
       const q = `name = '${this.escapeQueryValue(
         seg
       )}' and mimeType = '${FOLDER_MIME}' and '${currentParentId}' in parents and trashed = false`;
-      const r = await (0, import_obsidian2.requestUrl)({
+      const r = await (0, import_obsidian3.requestUrl)({
         url: `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
           q
         )}&fields=files(id)&pageSize=2`,
@@ -2181,7 +2920,7 @@ var SyncPathFilter = class {
 };
 
 // src/sync/syncEngine.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 
 // src/sync/merge3.ts
 function splitNormalizedLines(text) {
@@ -2292,7 +3031,7 @@ function patchesOverlap(a, b) {
   }
   return a.baseStart < b.baseEnd && b.baseStart < a.baseEnd;
 }
-function mergeThreeWay(baseText, localText, remoteText, localLabel = "\u672C\u673A\u4FEE\u6539 (Local)", remoteLabel = "\u4E91\u7AEF\u4FEE\u6539 (Remote)") {
+function mergeThreeWay(baseText, localText, remoteText, localLabel = t.localChanges, remoteLabel = t.remoteChanges) {
   const baseLines = splitNormalizedLines(baseText);
   const localLines = splitNormalizedLines(localText);
   const remoteLines = splitNormalizedLines(remoteText);
@@ -2440,12 +3179,12 @@ var VaultSyncEngine = class {
   getEffectiveDeviceName() {
     const s = this.getSettings();
     if (s.deviceName.trim()) return s.deviceName.trim();
-    if (import_obsidian3.Platform.isIosApp) return "iOS";
-    if (import_obsidian3.Platform.isAndroidApp) return "Android";
-    if (import_obsidian3.Platform.isMacOS) return "Mac";
-    if (import_obsidian3.Platform.isWin) return "Windows";
-    if (import_obsidian3.Platform.isLinux) return "Linux";
-    return import_obsidian3.Platform.isMobile ? "Mobile" : "Desktop";
+    if (import_obsidian4.Platform.isIosApp) return "iOS";
+    if (import_obsidian4.Platform.isAndroidApp) return "Android";
+    if (import_obsidian4.Platform.isMacOS) return "Mac";
+    if (import_obsidian4.Platform.isWin) return "Windows";
+    if (import_obsidian4.Platform.isLinux) return "Linux";
+    return import_obsidian4.Platform.isMobile ? "Mobile" : "Desktop";
   }
   appendLog(action, path, detail) {
     const db = this.getStateDB();
@@ -2476,7 +3215,7 @@ var VaultSyncEngine = class {
    */
   async runSync(options = {}, outPlannedActions) {
     if (this.running) {
-      throw new Error("\u5F53\u524D\u5DF2\u6709\u540C\u6B65\u4EFB\u52A1\u6B63\u5728\u8FDB\u884C\u4E2D\uFF0C\u8BF7\u7A0D\u5019\u3002");
+      throw new Error(t.syncAlreadyRunning);
     }
     this.running = true;
     const startedAt = Date.now();
@@ -2500,9 +3239,9 @@ var VaultSyncEngine = class {
       const settings = this.getSettings();
       const provider = this.getProvider();
       if (!provider.isAuthenticated()) {
-        throw new Error(`${provider.displayName} \u5C1A\u672A\u5B8C\u6210\u8D26\u53F7\u6388\u6743\uFF0C\u8BF7\u5148\u6253\u5F00\u63D2\u4EF6\u8BBE\u7F6E\u767B\u5F55\u3002`);
+        throw new Error(t.signInFirst(provider.displayName));
       }
-      emit("authenticating", `\u6B63\u5728\u8FDE\u63A5 ${provider.displayName}...`);
+      emit("authenticating", t.connecting(provider.displayName));
       await provider.ensureValidToken();
       const stateDB = this.getStateDB();
       if (!stateDB.providerStates[provider.id]) {
@@ -2517,9 +3256,9 @@ var VaultSyncEngine = class {
         settings.selective,
         this.app.vault.configDir
       );
-      emit("scanning-local", "\u6B63\u5728\u626B\u63CF\u672C\u5730\u4ED3\u5E93\u6587\u4EF6...");
+      emit("scanning-local", t.scanningLocal);
       const localMap = await this.scanLocalFiles(filter, baselineMap);
-      emit("scanning-remote", `\u6B63\u5728\u83B7\u53D6 ${provider.displayName} \u4E91\u7AEF\u6587\u4EF6\u5217\u8868...`);
+      emit("scanning-remote", t.listingRemote(provider.displayName));
       const rawRemoteMap = await provider.listRemoteFiles();
       const { manifest, saltBase64 } = await this.loadAndVerifyRemoteManifest(
         provider,
@@ -2531,7 +3270,7 @@ var VaultSyncEngine = class {
         manifest,
         filter
       );
-      emit("planning", "\u6B63\u5728\u6BD4\u5BF9\u4E09\u65B9\u72B6\u6001\u5E76\u751F\u6210\u540C\u6B65\u8BA1\u5212...");
+      emit("planning", t.planning);
       const allPaths = /* @__PURE__ */ new Set([
         ...localMap.keys(),
         ...effectiveRemote.keys(),
@@ -2559,7 +3298,7 @@ var VaultSyncEngine = class {
           else if (act.type === "delete-remote") summary.deletedRemote++;
         }
         summary.finishedAt = Date.now();
-        emit("done", `\u9884\u89C8\u5B8C\u6210\uFF1A\u5171\u53D1\u73B0 ${planned.length} \u9879\u5F85\u540C\u6B65\u53D8\u66F4`, planned.length, planned.length);
+        emit("done", t.previewComplete(planned.length), planned.length, planned.length);
         return summary;
       }
       const actionable = planned.filter((p) => p.type !== "update-baseline");
@@ -2600,7 +3339,7 @@ var VaultSyncEngine = class {
           const task = actionable[idx];
           emit(
             "transferring",
-            `\u6B63\u5728\u5904\u7406 (${completedTasks + 1}/${totalTasks}): ${task.path}`,
+            t.processing(completedTasks + 1, totalTasks, task.path),
             completedTasks,
             totalTasks,
             task.path
@@ -2627,7 +3366,7 @@ var VaultSyncEngine = class {
             completedTasks++;
             emit(
               "transferring",
-              `\u5DF2\u5B8C\u6210 (${completedTasks}/${totalTasks}): ${task.path}`,
+              t.processed(completedTasks, totalTasks, task.path),
               completedTasks,
               totalTasks,
               task.path
@@ -2642,7 +3381,7 @@ var VaultSyncEngine = class {
         )
       );
       if (manifestDirty || !rawRemoteMap.has(REMOTE_MANIFEST_PATH) && Object.keys(manifest.files).length > 0) {
-        emit("saving-manifest", "\u6B63\u5728\u4FDD\u5B58\u4E91\u7AEF\u540C\u6B65\u7D22\u5F15\u6E05\u5355...");
+        emit("saving-manifest", t.savingManifest);
         manifest.updatedAt = Date.now();
         manifest.updatedByDevice = this.getEffectiveDeviceName();
         await this.saveRemoteManifest(
@@ -2654,16 +3393,21 @@ var VaultSyncEngine = class {
       providerState.lastSyncAt = Date.now();
       await this.saveStateDB();
       summary.finishedAt = Date.now();
-      const doneMsg = summary.errors.length > 0 ? `\u540C\u6B65\u5B8C\u6210\uFF08\u542B ${summary.errors.length} \u4E2A\u9519\u8BEF\uFF09\uFF1A\u2191${summary.uploaded} \u2193${summary.downloaded} \u21C4${summary.merged}` : `\u540C\u6B65\u6210\u529F\uFF1A\u4E0A\u4F20 ${summary.uploaded}\uFF0C\u4E0B\u8F7D ${summary.downloaded}\uFF0C\u5408\u5E76 ${summary.merged}`;
+      const doneMsg = summary.errors.length > 0 ? t.completedWithErrors(
+        summary.errors.length,
+        summary.uploaded,
+        summary.downloaded,
+        summary.merged
+      ) : t.completed(summary.uploaded, summary.downloaded, summary.merged);
       emit("done", doneMsg, totalTasks, totalTasks);
       return summary;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       summary.errors.push(msg);
       summary.finishedAt = Date.now();
-      this.appendLog("error", "[\u540C\u6B65\u5F15\u64CE]", msg);
+      this.appendLog("error", t.engineLabel, msg);
       await this.saveStateDB().catch(() => void 0);
-      emit("error", `\u540C\u6B65\u5931\u8D25: ${msg}`);
+      emit("error", t.syncError(msg));
       throw err;
     } finally {
       this.running = false;
@@ -2768,7 +3512,7 @@ var VaultSyncEngine = class {
     if (manifest.e2ee?.enabled) {
       if (!settings.encryption.enabled || !settings.encryption.password) {
         throw new Error(
-          "\u4E91\u7AEF\u4ED3\u5E93\u5DF2\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE)\uFF01\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u5F00\u542F\u300C\u7AEF\u5230\u7AEF\u52A0\u5BC6\u300D\u5E76\u8F93\u5165\u6B63\u786E\u7684\u52A0\u5BC6\u5BC6\u7801\u540E\u518D\u540C\u6B65\u3002"
+          t.vaultEncrypted
         );
       }
       const valid = await this.e2ee.verifyVaultPassword(
@@ -2778,13 +3522,13 @@ var VaultSyncEngine = class {
       );
       if (!valid) {
         throw new Error(
-          "\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801\u6821\u9A8C\u5931\u8D25\uFF1A\u60A8\u8F93\u5165\u7684\u52A0\u5BC6\u5BC6\u7801\u4E0E\u4E91\u7AEF\u4ED3\u5E93\u4E0D\u4E00\u81F4\uFF0C\u5DF2\u4E2D\u6B62\u540C\u6B65\u4EE5\u4FDD\u62A4\u6570\u636E\u5B89\u5168\u3002"
+          t.passwordMismatch
         );
       }
       saltBase64 = manifest.e2ee.saltBase64;
     } else if (settings.encryption.enabled) {
       if (!settings.encryption.password.trim()) {
-        throw new Error("\u60A8\u5F00\u542F\u4E86\u7AEF\u5230\u7AEF\u52A0\u5BC6\uFF0C\u4F46\u5C1A\u672A\u8BBE\u7F6E\u52A0\u5BC6\u5BC6\u7801\uFF01");
+        throw new Error(t.setPasswordFirst);
       }
       const created = await this.e2ee.createVaultVerifier(
         settings.encryption.password
@@ -2862,17 +3606,17 @@ var VaultSyncEngine = class {
       }
       if (forceMode === "force-push") {
         if (loc && (!rem || loc.sha256 !== rem.sha256)) {
-          actions.push({ path, type: "upload", reason: "\u5F3A\u5236\u63A8\u9001\u672C\u5730\u7248\u672C\u5230\u4E91\u7AEF" });
+          actions.push({ path, type: "upload", reason: t.forceUploadReason });
         } else if (!loc && rem) {
-          actions.push({ path, type: "delete-remote", reason: "\u5F3A\u5236\u63A8\u9001\uFF1A\u672C\u5730\u5DF2\u4E0D\u5B58\u5728" });
+          actions.push({ path, type: "delete-remote", reason: t.localMissingReason });
         }
         continue;
       }
       if (forceMode === "force-pull") {
         if (rem && (!loc || loc.sha256 !== rem.sha256)) {
-          actions.push({ path, type: "download", reason: "\u5F3A\u5236\u4ECE\u4E91\u7AEF\u62C9\u53D6\u8986\u76D6\u672C\u5730" });
+          actions.push({ path, type: "download", reason: t.forceDownloadReason });
         } else if (!rem && loc) {
-          actions.push({ path, type: "delete-local", reason: "\u5F3A\u5236\u62C9\u53D6\uFF1A\u4E91\u7AEF\u5DF2\u4E0D\u5B58\u5728" });
+          actions.push({ path, type: "delete-local", reason: t.cloudMissingReason });
         }
         continue;
       }
@@ -2882,7 +3626,7 @@ var VaultSyncEngine = class {
             actions.push({
               path,
               type: "update-baseline",
-              reason: "\u4E24\u7AEF\u5185\u5BB9\u54C8\u5E0C\u5B8C\u5168\u4E00\u81F4\uFF0C\u66F4\u65B0\u540C\u6B65\u57FA\u7EBF"
+              reason: t.identicalReason
             });
           }
           continue;
@@ -2891,24 +3635,24 @@ var VaultSyncEngine = class {
         const remoteChanged = !base || rem.sha256 !== base.remoteHash;
         if (localChanged && !remoteChanged) {
           if (dir !== "pull-only") {
-            actions.push({ path, type: "upload", reason: "\u672C\u5730\u5DF2\u4FEE\u6539" });
+            actions.push({ path, type: "upload", reason: t.localEditReason });
           }
         } else if (!localChanged && remoteChanged) {
           if (dir !== "push-only") {
-            actions.push({ path, type: "download", reason: "\u4E91\u7AEF\u5DF2\u66F4\u65B0" });
+            actions.push({ path, type: "download", reason: t.cloudEditReason });
           }
         } else {
           if (settings.conflictStrategy === "smart-merge" && isMergeableTextPath(path) && base?.baseText !== void 0) {
             actions.push({
               path,
               type: "merge",
-              reason: "\u4E24\u7AEF\u540C\u65F6\u7F16\u8F91\uFF0C\u6267\u884C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76"
+              reason: t.mergeReason
             });
           } else {
             actions.push({
               path,
               type: "conflict",
-              reason: "\u4E24\u7AEF\u5747\u53D1\u751F\u4FEE\u6539\uFF0C\u6309\u51B2\u7A81\u7B56\u7565\u5904\u7406"
+              reason: t.conflictReason
             });
           }
         }
@@ -2917,7 +3661,7 @@ var VaultSyncEngine = class {
       if (loc && !rem) {
         if (!base) {
           if (dir !== "pull-only") {
-            actions.push({ path, type: "upload", reason: "\u672C\u5730\u65B0\u589E\u6587\u4EF6" });
+            actions.push({ path, type: "upload", reason: t.newLocalReason });
           }
         } else {
           const localModifiedSinceSync = loc.sha256 !== base.localHash;
@@ -2926,14 +3670,14 @@ var VaultSyncEngine = class {
               actions.push({
                 path,
                 type: "upload",
-                reason: "\u4E91\u7AEF\u5DF2\u5220\u4F46\u672C\u5730\u6709\u65B0\u4FEE\u6539\uFF0C\u4FDD\u7559\u5E76\u91CD\u65B0\u4E0A\u4F20\u672C\u5730\u4FEE\u6539"
+                reason: t.modifiedAfterCloudDelete
               });
             }
           } else if (dir !== "push-only") {
             actions.push({
               path,
               type: "delete-local",
-              reason: "\u5DF2\u5728\u5176\u4ED6\u8BBE\u5907\u5220\u9664"
+              reason: t.deletedRemotely
             });
           }
         }
@@ -2942,7 +3686,7 @@ var VaultSyncEngine = class {
       if (!loc && rem) {
         if (!base) {
           if (dir !== "push-only") {
-            actions.push({ path, type: "download", reason: "\u4E91\u7AEF\u65B0\u589E\u6587\u4EF6" });
+            actions.push({ path, type: "download", reason: t.newCloudReason });
           }
         } else {
           const remoteModifiedSinceSync = rem.sha256 !== base.remoteHash;
@@ -2951,14 +3695,14 @@ var VaultSyncEngine = class {
               actions.push({
                 path,
                 type: "download",
-                reason: "\u672C\u5730\u5DF2\u5220\u4F46\u4E91\u7AEF\u6709\u65B0\u4FEE\u6539\uFF0C\u6062\u590D\u4E91\u7AEF\u6700\u65B0\u7248\u672C"
+                reason: t.modifiedAfterLocalDelete
               });
             }
           } else if (dir !== "pull-only") {
             actions.push({
               path,
               type: "delete-remote",
-              reason: "\u672C\u5730\u5DF2\u5220\u9664\uFF0C\u540C\u6B65\u79FB\u9664\u4E91\u7AEF\u6587\u4EF6"
+              reason: t.deletedLocally
             });
           }
         }
@@ -3111,7 +3855,7 @@ var VaultSyncEngine = class {
           localText,
           remoteText,
           this.getEffectiveDeviceName(),
-          rem.updatedByDevice || "\u4E91\u7AEF\u8BBE\u5907"
+          rem.updatedByDevice || t.cloudDevice
         );
         if (!merged.hasConflict) {
           const mergedBytes = toArrayBuffer(
@@ -3153,7 +3897,7 @@ var VaultSyncEngine = class {
             remoteId: uploaded.remoteId
           };
           summary.merged++;
-          this.appendLog("merge", path, "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u6210\u529F\uFF08\u4E24\u7AEF\u975E\u91CD\u53E0\u4FEE\u6539\u5DF2\u65E0\u635F\u878D\u5408\uFF09");
+          this.appendLog("merge", path, t.mergeSuccess);
           return true;
         }
         return this.resolveConflict(
@@ -3326,7 +4070,7 @@ var VaultSyncEngine = class {
       this.appendLog(
         "conflict-copy",
         conflictPath,
-        `\u5DF2\u4FDD\u7559\u51B2\u7A81\u526F\u672C\uFF08\u6E90\u81EA ${path}\uFF09`
+        t.conflictSaved(path)
       );
     }
     const finalBuf = winner === "local" ? localBuf : remoteBuf;
@@ -3419,7 +4163,7 @@ var VaultSyncEngine = class {
   async readLocalBinary(vaultPath) {
     const norm = normalizeVaultPath(vaultPath);
     const abs = this.app.vault.getAbstractFileByPath(norm);
-    if (abs instanceof import_obsidian3.TFile) {
+    if (abs instanceof import_obsidian4.TFile) {
       return this.app.vault.readBinary(abs);
     }
     return this.app.vault.adapter.readBinary(norm);
@@ -3433,7 +4177,7 @@ var VaultSyncEngine = class {
       await this.ensureLocalFolderExists(parentDir);
     }
     const abs = this.app.vault.getAbstractFileByPath(norm);
-    if (abs instanceof import_obsidian3.TFile) {
+    if (abs instanceof import_obsidian4.TFile) {
       await this.app.vault.modifyBinary(
         abs,
         data,
@@ -3466,7 +4210,7 @@ var VaultSyncEngine = class {
     const norm = normalizeVaultPath(vaultPath);
     this.suppressPath(norm);
     const abs = this.app.vault.getAbstractFileByPath(norm);
-    if (abs instanceof import_obsidian3.TFile) {
+    if (abs instanceof import_obsidian4.TFile) {
       await this.app.fileManager.trashFile(abs);
       return;
     }
@@ -3553,7 +4297,7 @@ var VersionHistoryManager = class {
       if (normFilter && originalPath !== normFilter) continue;
       const sepIdx = filePart.indexOf("__");
       const ts = sepIdx > 0 ? Number(filePart.slice(0, sepIdx)) || entry.mtime : entry.mtime;
-      const device = sepIdx > 0 ? filePart.slice(sepIdx + 2) : "\u672A\u77E5\u8BBE\u5907";
+      const device = sepIdx > 0 ? filePart.slice(sepIdx + 2) : t.unknownDevice;
       items.push({
         historyRemotePath: remotePath,
         remoteId: entry.remoteId,
@@ -3588,7 +4332,7 @@ var VersionHistoryManager = class {
 };
 
 // src/ui/modals.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 
 // src/crypto/pairing.ts
 var PAIRING_PREFIX = "OCS-PAIR-V1:";
@@ -3596,7 +4340,7 @@ var pairingCrypto = new E2EEEngine();
 async function exportPairingCode(settings, pin) {
   const trimmedPin = pin.trim();
   if (trimmedPin.length < 4) {
-    throw new Error("\u914D\u5BF9\u4FDD\u62A4\u53E3\u4EE4\u81F3\u5C11\u9700\u8981 4 \u4F4D\u5B57\u7B26\u3002");
+    throw new Error(t.pairingPassphraseLength);
   }
   const salt = new Uint8Array(16);
   window.crypto.getRandomValues(salt);
@@ -3624,16 +4368,16 @@ async function exportPairingCode(settings, pin) {
 async function importPairingCode(pairingString, pin) {
   const clean = pairingString.trim();
   if (!clean.startsWith(PAIRING_PREFIX)) {
-    throw new Error("\u65E0\u6548\u7684\u914D\u5BF9\u7801\u683C\u5F0F\uFF08\u5FC5\u987B\u4EE5 OCS-PAIR-V1: \u5F00\u5934\uFF09\u3002");
+    throw new Error(t.invalidPairingCode);
   }
   const trimmedPin = pin.trim();
   if (!trimmedPin) {
-    throw new Error("\u8BF7\u8F93\u5165\u751F\u6210\u914D\u5BF9\u7801\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4\u3002");
+    throw new Error(t.enterPairingPassphrase);
   }
   const body = clean.slice(PAIRING_PREFIX.length);
   const dotIdx = body.indexOf(".");
   if (dotIdx <= 0) {
-    throw new Error("\u914D\u5BF9\u7801\u5DF2\u635F\u574F\u6216\u4E0D\u5B8C\u6574\u3002");
+    throw new Error(t.damagedPairingCode);
   }
   const saltBase64 = body.slice(0, dotIdx);
   const cipherBase64 = body.slice(dotIdx + 1);
@@ -3657,12 +4401,12 @@ async function importPairingCode(pairingString, pin) {
       versionHistory: parsed.versionHistory
     };
   } catch {
-    throw new Error("\u914D\u5BF9\u7801\u89E3\u5BC6\u5931\u8D25\uFF1A\u4FDD\u62A4\u53E3\u4EE4\u9519\u8BEF\u6216\u914D\u5BF9\u7801\u590D\u5236\u4E0D\u5B8C\u6574\u3002");
+    throw new NonRetryableError(t.pairingDecryptFailed);
   }
 }
 
 // src/ui/modals.ts
-var ConfirmActionModal = class extends import_obsidian4.Modal {
+var ConfirmActionModal = class extends import_obsidian5.Modal {
   constructor(app, titleText, messageText, confirmLabel, onConfirm) {
     super(app);
     this.titleText = titleText;
@@ -3677,8 +4421,8 @@ var ConfirmActionModal = class extends import_obsidian4.Modal {
     contentEl.createEl("h2", { text: this.titleText });
     contentEl.createEl("p", { text: this.messageText, cls: "cvs-card-sub" });
     const row = contentEl.createDiv({ cls: "cvs-action-row" });
-    new import_obsidian4.ButtonComponent(row).setButtonText("\u53D6\u6D88").onClick(() => this.close());
-    new import_obsidian4.ButtonComponent(row).setButtonText(this.confirmLabel).setClass("mod-warning").onClick(async () => {
+    new import_obsidian5.ButtonComponent(row).setButtonText(t.cancel).onClick(() => this.close());
+    new import_obsidian5.ButtonComponent(row).setButtonText(this.confirmLabel).setClass("mod-warning").onClick(async () => {
       this.close();
       await this.onConfirm();
     });
@@ -3687,7 +4431,7 @@ var ConfirmActionModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var DeviceAuthModal = class extends import_obsidian4.Modal {
+var DeviceAuthModal = class extends import_obsidian5.Modal {
   constructor(app, providerLabel, session, pollFn, onSuccess) {
     super(app);
     this.providerLabel = providerLabel;
@@ -3701,9 +4445,9 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: `${this.providerLabel} \u8BBE\u5907\u6388\u6743\u767B\u5F55` });
+    contentEl.createEl("h2", { text: t.deviceAuthTitle(this.providerLabel) });
     contentEl.createEl("p", {
-      text: "\u8BF7\u901A\u8FC7\u4EE5\u4E0B\u4EFB\u4E00\u65B9\u5F0F\u5B8C\u6210\u8D26\u53F7\u6388\u6743\uFF0C\u6388\u6743\u5B8C\u6210\u540E\u672C\u7A97\u53E3\u4F1A\u81EA\u52A8\u68C0\u6D4B\u5E76\u5B8C\u6210\u767B\u5F55\uFF1A",
+      text: t.deviceAuthHelp,
       cls: "cvs-card-sub"
     });
     if (this.session.qrCodeUrl) {
@@ -3711,17 +4455,17 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
       qrWrap.createEl("img", {
         attr: {
           src: this.session.qrCodeUrl,
-          alt: "\u626B\u7801\u6388\u6743\u4E8C\u7EF4\u7801"
+          alt: t.qrAlt
         }
       });
       qrWrap.createSpan({
-        text: "\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8 App \u626B\u7801\u76F4\u63A5\u6388\u6743",
+        text: t.scanQr,
         cls: "cvs-qr-caption"
       });
     }
     const codeCard = contentEl.createDiv({ cls: "cvs-card" });
     codeCard.createDiv({
-      text: "\u8BBE\u5907\u9A8C\u8BC1\u7801\uFF08\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u590D\u5236\u540E\u5728\u7F51\u9875\u4E2D\u8F93\u5165\uFF09\uFF1A",
+      text: t.copyCodeHelp,
       cls: "cvs-card-sub"
     });
     codeCard.createDiv({
@@ -3729,15 +4473,15 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
       cls: "cvs-code-box cvs-user-code"
     });
     const btnRow = codeCard.createDiv({ cls: "cvs-action-row" });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F4CB} \u590D\u5236\u9A8C\u8BC1\u7801").onClick(async () => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.copyDeviceCode).onClick(async () => {
       await navigator.clipboard.writeText(this.session.userCode);
-      new import_obsidian4.Notice("\u5DF2\u590D\u5236\u9A8C\u8BC1\u7801\u5230\u526A\u8D34\u677F\uFF01");
+      new import_obsidian5.Notice(t.deviceCodeCopied);
     });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F310} \u6253\u5F00\u9A8C\u8BC1\u7F51\u9875").setCta().onClick(() => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.openVerification).setCta().onClick(() => {
       window.open(this.session.verificationUrl, "_blank");
     });
     const statusEl = contentEl.createDiv({
-      text: "\u23F3 \u6B63\u5728\u7B49\u5F85\u60A8\u5728\u6D4F\u89C8\u5668\u6216\u624B\u673A App \u4E2D\u786E\u8BA4\u6388\u6743...",
+      text: t.waitingForAuth,
       cls: "cvs-card-sub cvs-status-strong"
     });
     const intervalMs = Math.max(4, this.session.intervalSec || 5) * 1e3;
@@ -3745,15 +4489,15 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     const tick = async () => {
       if (this.closed) return;
       if (Date.now() > deadline) {
-        statusEl.setText("\u274C \u9A8C\u8BC1\u7801\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5173\u95ED\u7A97\u53E3\u91CD\u65B0\u53D1\u8D77\u6388\u6743\u3002");
+        statusEl.setText(t.codeExpired);
         return;
       }
       try {
         const res = await this.pollFn(this.session.deviceCode);
         if (this.closed) return;
         if (res === "completed") {
-          statusEl.setText("\u2705 \u6388\u6743\u6210\u529F\uFF01");
-          new import_obsidian4.Notice(`\u2705 ${this.providerLabel} \u6388\u6743\u767B\u5F55\u6210\u529F\uFF01`);
+          statusEl.setText(t.authComplete);
+          new import_obsidian5.Notice(t.providerAuthorized(this.providerLabel));
           this.onSuccess();
           this.close();
           return;
@@ -3761,7 +4505,7 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
       } catch (err) {
         if (this.closed) return;
         const msg = err instanceof Error ? err.message : String(err);
-        statusEl.setText(`\u274C \u6388\u6743\u51FA\u9519: ${msg}`);
+        statusEl.setText(t.authFailed(msg));
         return;
       }
       this.pollTimer = window.setTimeout(() => {
@@ -3781,7 +4525,7 @@ var DeviceAuthModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var PairingModal = class extends import_obsidian4.Modal {
+var PairingModal = class extends import_obsidian5.Modal {
   constructor(app, plugin, initialMode = "export", onImported) {
     super(app);
     this.plugin = plugin;
@@ -3796,14 +4540,14 @@ var PairingModal = class extends import_obsidian4.Modal {
   render() {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "\u{1F4F1} \u7535\u8111 \u2194 \u624B\u673A \u4E00\u952E\u52A0\u5BC6\u914D\u5BF9" });
+    contentEl.createEl("h2", { text: t.pairingTitle });
     const tabs = contentEl.createDiv({ cls: "cvs-provider-tabs" });
     const expBtn = tabs.createEl("button", {
-      text: "\u{1F4E4} \u751F\u6210\u914D\u5BF9\u7801\uFF08\u672C\u673A\u5DF2\u6388\u6743\uFF09",
+      text: t.exportPairing,
       cls: `cvs-tab-btn ${this.mode === "export" ? "is-active" : ""}`
     });
     const impBtn = tabs.createEl("button", {
-      text: "\u{1F4E5} \u5BFC\u5165\u914D\u5BF9\u7801\uFF08\u914D\u7F6E\u5F53\u524D\u8BBE\u5907\uFF09",
+      text: t.importPairing,
       cls: `cvs-tab-btn ${this.mode === "import" ? "is-active" : ""}`
     });
     expBtn.onclick = () => {
@@ -3817,16 +4561,16 @@ var PairingModal = class extends import_obsidian4.Modal {
     if (this.mode === "export") {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "\u5728\u7535\u8111\u7AEF\u5B8C\u6210 Google Drive \u6216\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u540E\uFF0C\u8BBE\u7F6E\u4E00\u4E2A\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\u5373\u53EF\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\uFF08AES-256-GCM \u52A0\u5BC6\uFF09\u3002\u5C06\u8BE5\u914D\u5BF9\u7801\u53D1\u9001\u5230\u624B\u673A\u5E76\u5728\u624B\u673A\u7AEF\u7C98\u8D34\u5BFC\u5165\uFF0C\u5373\u53EF\u514D\u53BB\u5728\u624B\u673A\u4E0A\u7E41\u7410\u8F93\u5165\u5BC6\u94A5\u4E0E\u7F51\u9875\u6388\u6743\uFF01",
+        text: t.exportHelp,
         cls: "cvs-card-sub"
       });
       const pinInput = card.createEl("input", {
         type: "password",
-        placeholder: "\u8BBE\u7F6E\u4E34\u65F6\u4FDD\u62A4\u53E3\u4EE4\uFF08\u81F3\u5C11 4 \u4F4D\uFF0C\u5982 8888\uFF09",
+        placeholder: t.temporaryPassphrase,
         cls: "cvs-full-input"
       });
       const outputArea = card.createEl("textarea", {
-        placeholder: "\u70B9\u51FB\u4E0B\u65B9\u300C\u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801\u300D\u540E\u5C06\u5728\u6B64\u663E\u793A...",
+        placeholder: t.pendingCode,
         cls: "cvs-mono-textarea",
         attr: {
           rows: "5",
@@ -3834,7 +4578,7 @@ var PairingModal = class extends import_obsidian4.Modal {
         }
       });
       const actions = card.createDiv({ cls: "cvs-action-row" });
-      new import_obsidian4.ButtonComponent(actions).setButtonText("\u{1F510} \u751F\u6210\u52A0\u5BC6\u914D\u5BF9\u7801").setCta().onClick(async () => {
+      new import_obsidian5.ButtonComponent(actions).setButtonText(t.generateCode).setCta().onClick(async () => {
         try {
           const code = await exportPairingCode(
             this.plugin.settings,
@@ -3842,37 +4586,37 @@ var PairingModal = class extends import_obsidian4.Modal {
           );
           outputArea.value = code;
           await navigator.clipboard.writeText(code);
-          new import_obsidian4.Notice("\u2705 \u5DF2\u751F\u6210\u5E76\u81EA\u52A8\u590D\u5236\u52A0\u5BC6\u914D\u5BF9\u7801\u5230\u526A\u8D34\u677F\uFF01");
+          new import_obsidian5.Notice(t.pairingGenerated);
         } catch (err) {
-          new import_obsidian4.Notice(`\u274C ${err instanceof Error ? err.message : String(err)}`);
+          new import_obsidian5.Notice(`\u274C ${err instanceof Error ? err.message : String(err)}`);
         }
       });
-      new import_obsidian4.ButtonComponent(actions).setButtonText("\u{1F4CB} \u590D\u5236\u914D\u5BF9\u7801").onClick(async () => {
+      new import_obsidian5.ButtonComponent(actions).setButtonText(t.copyPairingCode).onClick(async () => {
         if (!outputArea.value) {
-          new import_obsidian4.Notice("\u8BF7\u5148\u751F\u6210\u914D\u5BF9\u7801\u3002");
+          new import_obsidian5.Notice(t.generateFirst);
           return;
         }
         await navigator.clipboard.writeText(outputArea.value);
-        new import_obsidian4.Notice("\u5DF2\u590D\u5236\u914D\u5BF9\u7801\uFF01");
+        new import_obsidian5.Notice(t.pairingCopied);
       });
     } else {
       const card = contentEl.createDiv({ cls: "cvs-card" });
       card.createDiv({
-        text: "\u7C98\u8D34\u4ECE\u53E6\u4E00\u53F0\u8BBE\u5907\u5BFC\u51FA\u7684 OCS-PAIR-V1: \u5F00\u5934\u914D\u5BF9\u7801\uFF0C\u5E76\u8F93\u5165\u751F\u6210\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4\uFF1A",
+        text: t.importHelp,
         cls: "cvs-card-sub"
       });
       const codeArea = card.createEl("textarea", {
-        placeholder: "\u5728\u6B64\u7C98\u8D34 OCS-PAIR-V1:... \u914D\u5BF9\u7801",
+        placeholder: t.pastePairingCode,
         cls: "cvs-mono-textarea",
         attr: { rows: "5" }
       });
       const pinInput = card.createEl("input", {
         type: "password",
-        placeholder: "\u8F93\u5165\u751F\u6210\u914D\u5BF9\u7801\u65F6\u8BBE\u7F6E\u7684\u4FDD\u62A4\u53E3\u4EE4",
+        placeholder: t.pairingPassphrase,
         cls: "cvs-full-input"
       });
       const actions = card.createDiv({ cls: "cvs-action-row" });
-      new import_obsidian4.ButtonComponent(actions).setButtonText("\u2705 \u89E3\u5BC6\u5E76\u5BFC\u5165\u914D\u7F6E").setCta().onClick(async () => {
+      new import_obsidian5.ButtonComponent(actions).setButtonText(t.importSettings).setCta().onClick(async () => {
         try {
           const imported = await importPairingCode(
             codeArea.value,
@@ -3880,11 +4624,11 @@ var PairingModal = class extends import_obsidian4.Modal {
           );
           Object.assign(this.plugin.settings, imported);
           await this.plugin.saveSettings();
-          new import_obsidian4.Notice("\u2705 \u914D\u5BF9\u914D\u7F6E\u5BFC\u5165\u6210\u529F\uFF01\u73B0\u5728\u53EF\u4EE5\u76F4\u63A5\u70B9\u51FB\u300C\u7ACB\u5373\u540C\u6B65\u300D\u4E86\u3002");
+          new import_obsidian5.Notice(t.pairingImported);
           this.onImported?.();
           this.close();
         } catch (err) {
-          new import_obsidian4.Notice(`\u274C ${err instanceof Error ? err.message : String(err)}`);
+          new import_obsidian5.Notice(`\u274C ${err instanceof Error ? err.message : String(err)}`);
         }
       });
     }
@@ -3893,7 +4637,7 @@ var PairingModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var SyncDashboardModal = class extends import_obsidian4.Modal {
+var SyncDashboardModal = class extends import_obsidian5.Modal {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -3911,19 +4655,23 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     contentEl.empty();
     const provider = this.plugin.getActiveProvider();
     const state = this.plugin.stateDB.providerStates[provider.id]?.lastSyncAt || 0;
-    const lastSyncStr = state ? new Date(state).toLocaleString() : "\u5C1A\u672A\u6267\u884C\u8FC7\u540C\u6B65";
+    const lastSyncStr = state ? new Date(state).toLocaleString() : t.neverSynced;
     const header = contentEl.createDiv({ cls: "cvs-card-header" });
     header.createEl("h2", {
-      text: "\u2601\uFE0F \u4E91\u7AEF\u540C\u6B65\u63A7\u5236\u4E2D\u5FC3",
+      text: t.dashboardTitle,
       cls: "cvs-title-reset"
     });
     header.createSpan({
-      text: provider.isAuthenticated() ? `\u5DF2\u6388\u6743: ${provider.displayName}` : `\u672A\u6388\u6743: ${provider.displayName}`,
+      text: provider.isAuthenticated() ? t.authorized(provider.displayName) : t.unauthorized(provider.displayName),
       cls: `cvs-badge ${provider.isAuthenticated() ? "cvs-badge-ok" : "cvs-badge-warn"}`
     });
     const topCard = contentEl.createDiv({ cls: "cvs-card" });
     topCard.createDiv({
-      text: `\u5F53\u524D\u8BBE\u5907\uFF1A${this.plugin.syncEngine.getEffectiveDeviceName()}  |  \u4E0A\u6B21\u540C\u6B65\uFF1A${lastSyncStr}  |  \u52A0\u5BC6\uFF1A${this.plugin.settings.encryption.enabled ? "\u{1F512} E2EE \u5DF2\u5F00\u542F" : "\u{1F513} \u660E\u6587\u540C\u6B65"}`,
+      text: t.deviceInfo(
+        this.plugin.syncEngine.getEffectiveDeviceName(),
+        lastSyncStr,
+        this.plugin.settings.encryption.enabled ? t.encrypted : t.unencrypted
+      ),
       cls: "cvs-card-sub"
     });
     const progWrap = topCard.createDiv({ cls: "cvs-progress-wrap" });
@@ -3932,16 +4680,16 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       "--cvs-progress": this.plugin.syncEngine.isSyncing() ? "50%" : "0%"
     });
     this.statusTextEl = topCard.createDiv({
-      text: this.plugin.syncEngine.isSyncing() ? "\u{1F504} \u6B63\u5728\u540C\u6B65\u4E2D..." : "\u5C31\u7EEA\uFF1A\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5F00\u59CB\u53CC\u5411\u589E\u91CF\u540C\u6B65\u6216\u9884\u89C8\u53D8\u66F4",
+      text: this.plugin.syncEngine.isSyncing() ? t.syncingNow : t.dashboardReady,
       cls: "cvs-card-sub"
     });
     const btnRow = topCard.createDiv({ cls: "cvs-action-row" });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F504} \u7ACB\u5373\u540C\u6B65").setCta().onClick(async () => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.runSync).setCta().onClick(async () => {
       this.plannedPreview = null;
       await this.plugin.triggerSync("manual");
       this.renderLogsSection();
     });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F50D} \u9884\u89C8\u53D8\u66F4").onClick(async () => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.previewChanges).onClick(async () => {
       try {
         const { actions } = await this.plugin.syncEngine.previewChanges(
           (p) => this.updateProgressUI(p)
@@ -3949,54 +4697,54 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
         this.plannedPreview = actions;
         this.renderLogsSection();
       } catch (err) {
-        new import_obsidian4.Notice(
-          `\u274C \u9884\u89C8\u5931\u8D25: ${err instanceof Error ? err.message : String(err)}`
+        new import_obsidian5.Notice(
+          t.previewFailed(err instanceof Error ? err.message : String(err))
         );
       }
     });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F558} \u5386\u53F2\u4E0E\u6062\u590D").onClick(() => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.historyButton).onClick(() => {
       this.close();
       new VersionHistoryModal(this.app, this.plugin).open();
     });
-    new import_obsidian4.ButtonComponent(btnRow).setButtonText("\u{1F4F1} \u8BBE\u5907\u914D\u5BF9\u7801").onClick(() => {
+    new import_obsidian5.ButtonComponent(btnRow).setButtonText(t.pairingButton).onClick(() => {
       new PairingModal(this.app, this.plugin, "export").open();
     });
     const advDetails = contentEl.createEl("details", { cls: "cvs-guide" });
     advDetails.createEl("summary", {
-      text: "\u9AD8\u7EA7\u64CD\u4F5C\uFF08\u5F3A\u5236\u8986\u76D6\u63A8\u9001 / \u5F3A\u5236\u62C9\u53D6 / \u6E05\u7A7A\u672C\u5730\u540C\u6B65\u7F13\u5B58\uFF09"
+      text: t.advancedActions
     });
     const advRow = advDetails.createDiv({ cls: "cvs-action-row" });
-    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B06\uFE0F \u5F3A\u5236\u4EE5\u672C\u673A\u4E3A\u51C6\u63A8\u9001\u5230\u4E91\u7AEF").setClass("mod-warning").onClick(() => {
+    new import_obsidian5.ButtonComponent(advRow).setButtonText(t.forceUpload).setClass("mod-warning").onClick(() => {
       new ConfirmActionModal(
         this.app,
-        "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001\u5230\u4E91\u7AEF",
-        "\u786E\u8BA4\u4EE5\u5F53\u524D\u8BBE\u5907\u7684\u672C\u5730\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u4E91\u7AEF\u5417\uFF1F\uFF08\u4E91\u7AEF\u591A\u51FA\u7684\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\u6216\u5220\u9664\uFF09",
-        "\u786E\u8BA4\u5F3A\u5236\u63A8\u9001",
+        t.forceUploadTitle,
+        t.forceUploadWarning,
+        t.confirmForceUpload,
         async () => {
           await this.plugin.triggerSync("manual", "force-push");
           this.renderLogsSection();
         }
       ).open();
     });
-    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u2B07\uFE0F \u5F3A\u5236\u4EE5\u4E91\u7AEF\u4E3A\u51C6\u62C9\u53D6\u5230\u672C\u5730").setClass("mod-warning").onClick(() => {
+    new import_obsidian5.ButtonComponent(advRow).setButtonText(t.forceDownload).setClass("mod-warning").onClick(() => {
       new ConfirmActionModal(
         this.app,
-        "\u786E\u8BA4\u5F3A\u5236\u4ECE\u4E91\u7AEF\u62C9\u53D6",
-        "\u786E\u8BA4\u4EE5\u4E91\u7AEF\u6587\u4EF6\u4E3A\u51C6\u5F3A\u5236\u8986\u76D6\u672C\u673A\u5417\uFF1F\uFF08\u672C\u673A\u672A\u4E0A\u4F20\u7684\u65B0\u6587\u4EF6\u5C06\u88AB\u79FB\u5165\u56DE\u6536\u7AD9\uFF09",
-        "\u786E\u8BA4\u5F3A\u5236\u62C9\u53D6",
+        t.forceDownloadTitle,
+        t.forceDownloadWarning,
+        t.confirmForceDownload,
         async () => {
           await this.plugin.triggerSync("manual", "force-pull");
           this.renderLogsSection();
         }
       ).open();
     });
-    new import_obsidian4.ButtonComponent(advRow).setButtonText("\u{1F9F9} \u91CD\u7F6E\u672C\u673A\u540C\u6B65\u57FA\u7EBF").onClick(async () => {
+    new import_obsidian5.ButtonComponent(advRow).setButtonText(t.resetBaseline).onClick(async () => {
       this.plugin.stateDB.providerStates[provider.id] = {
         lastSyncAt: 0,
         files: {}
       };
       await this.plugin.saveStateDB();
-      new import_obsidian4.Notice("\u5DF2\u91CD\u7F6E\u672C\u673A\u540C\u6B65\u57FA\u7EBF\u8BB0\u5F55\uFF08\u4E0D\u4F1A\u5220\u9664\u4EFB\u4F55\u672C\u5730\u6216\u4E91\u7AEF\u6587\u4EF6\uFF09\u3002");
+      new import_obsidian5.Notice(t.baselineReset);
       this.render();
     });
     this.logContainerEl = contentEl.createDiv();
@@ -4030,17 +4778,17 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
         cls: "cvs-card-header"
       });
       titleRow.createEl("h3", {
-        text: `\u{1F50D} \u5F85\u540C\u6B65\u53D8\u66F4\u9884\u89C8 (${this.plannedPreview.length} \u9879)`,
+        text: t.previewTitle(this.plannedPreview.length),
         cls: "cvs-card-title"
       });
-      new import_obsidian4.ButtonComponent(titleRow).setButtonText("\u8FD4\u56DE\u6D3B\u52A8\u65E5\u5FD7").onClick(() => {
+      new import_obsidian5.ButtonComponent(titleRow).setButtonText(t.backToLog).onClick(() => {
         this.plannedPreview = null;
         this.renderLogsSection();
       });
       const list2 = this.logContainerEl.createDiv({ cls: "cvs-log-list" });
       if (this.plannedPreview.length === 0) {
         list2.createDiv({
-          text: "\u{1F389} \u672C\u5730\u4ED3\u5E93\u4E0E\u4E91\u7AEF\u5B8C\u5168\u4E00\u81F4\uFF0C\u65E0\u9700\u4EFB\u4F55\u4F20\u8F93\uFF01",
+          text: t.noChanges,
           cls: "cvs-card-sub cvs-center-empty"
         });
         return;
@@ -4061,11 +4809,11 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
       cls: "cvs-card-header"
     });
     logHeader.createEl("h3", {
-      text: `\u{1F4CB} \u6700\u8FD1\u540C\u6B65\u6D3B\u52A8\u65E5\u5FD7 (${this.plugin.stateDB.recentLogs.length})`,
+      text: t.activityTitle(this.plugin.stateDB.recentLogs.length),
       cls: "cvs-card-title"
     });
     if (this.plugin.stateDB.recentLogs.length > 0) {
-      new import_obsidian4.ButtonComponent(logHeader).setButtonText("\u6E05\u7A7A\u65E5\u5FD7").onClick(async () => {
+      new import_obsidian5.ButtonComponent(logHeader).setButtonText(t.clearLog).onClick(async () => {
         this.plugin.stateDB.recentLogs = [];
         await this.plugin.saveStateDB();
         this.renderLogsSection();
@@ -4074,7 +4822,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     const list = this.logContainerEl.createDiv({ cls: "cvs-log-list" });
     if (this.plugin.stateDB.recentLogs.length === 0) {
       list.createDiv({
-        text: "\u6682\u65E0\u540C\u6B65\u8BB0\u5F55",
+        text: t.noActivity,
         cls: "cvs-card-sub cvs-center-empty"
       });
       return;
@@ -4102,24 +4850,24 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
   actionLabel(action) {
     switch (action) {
       case "upload":
-        return "\u2191 \u4E0A\u4F20";
+        return t.uploadAction;
       case "download":
-        return "\u2193 \u4E0B\u8F7D";
+        return t.downloadAction;
       case "merge":
-        return "\u21C4 \u667A\u80FD\u5408\u5E76";
+        return t.mergeAction;
       case "conflict":
       case "conflict-copy":
-        return "\u26A0\uFE0F \u51B2\u7A81\u526F\u672C";
+        return t.conflictAction;
       case "delete-local":
-        return "\u{1F5D1}\uFE0F \u672C\u5730\u5220\u9664";
+        return t.deleteLocalAction;
       case "delete-remote":
-        return "\u{1F5D1}\uFE0F \u4E91\u7AEF\u5220\u9664";
+        return t.deleteRemoteAction;
       case "update-baseline":
-        return "\u2713 \u5BF9\u9F50\u57FA\u7EBF";
+        return t.baselineAction;
       case "error":
-        return "\u274C \u9519\u8BEF";
+        return t.errorAction;
       default:
-        return "\u2139\uFE0F \u4FE1\u606F";
+        return t.infoAction;
     }
   }
   actionBadgeClass(action) {
@@ -4146,7 +4894,7 @@ var SyncDashboardModal = class extends import_obsidian4.Modal {
     this.contentEl.empty();
   }
 };
-var VersionHistoryModal = class extends import_obsidian4.Modal {
+var VersionHistoryModal = class extends import_obsidian5.Modal {
   constructor(app, plugin, initialPath) {
     super(app);
     this.plugin = plugin;
@@ -4162,17 +4910,17 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
     this.modalEl.addClass("cvs-modal");
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "\u{1F558} \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6587\u4EF6\u6062\u590D" });
+    contentEl.createEl("h2", { text: t.historyTitle });
     const activeFile = this.app.workspace.getActiveFile();
     const targetPath = this.initialPath || activeFile?.path;
     if (targetPath) {
       const filterTabs = contentEl.createDiv({ cls: "cvs-provider-tabs" });
       const curBtn = filterTabs.createEl("button", {
-        text: `\u{1F4C4} \u5F53\u524D\u6587\u4EF6 (${targetPath.split("/").pop()})`,
+        text: t.currentFile(targetPath.split("/").pop()),
         cls: `cvs-tab-btn ${this.filterCurrentFileOnly ? "is-active" : ""}`
       });
       const allBtn = filterTabs.createEl("button", {
-        text: "\u{1F5C2}\uFE0F \u5168\u5E93\u5386\u53F2\u4E0E\u5DF2\u5220\u56DE\u6536\u7AD9",
+        text: t.vaultHistory,
         cls: `cvs-tab-btn ${!this.filterCurrentFileOnly ? "is-active" : ""}`
       });
       curBtn.onclick = () => {
@@ -4198,13 +4946,13 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
     const provider = this.plugin.getActiveProvider();
     if (!provider.isAuthenticated()) {
       bodyEl.createDiv({
-        text: "\u8BF7\u5148\u5B8C\u6210\u4E91\u76D8\u8D26\u53F7\u6388\u6743\u540E\u518D\u67E5\u8BE2\u4E91\u7AEF\u5386\u53F2\u7248\u672C\u3002",
+        text: t.authorizeForHistory,
         cls: "cvs-card-sub"
       });
       return;
     }
     const loading = bodyEl.createDiv({
-      text: `\u23F3 \u6B63\u5728\u4ECE ${provider.displayName} \u52A0\u8F7D\u5386\u53F2\u5FEB\u7167\u4E0E\u56DE\u6536\u7AD9\u8BB0\u5F55...`,
+      text: t.loadingHistory(provider.displayName),
       cls: "cvs-card-sub"
     });
     try {
@@ -4215,13 +4963,13 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       loading.remove();
     } catch (err) {
       loading.setText(
-        `\u274C \u52A0\u8F7D\u5931\u8D25: ${err instanceof Error ? err.message : String(err)}`
+        t.loadFailed(err instanceof Error ? err.message : String(err))
       );
       return;
     }
     if (this.items.length === 0) {
       bodyEl.createDiv({
-        text: "\u6682\u65E0\u4E91\u7AEF\u5386\u53F2\u5FEB\u7167\u6216\u5DF2\u5220\u9664\u6587\u4EF6\u8BB0\u5F55\u3002",
+        text: t.noHistory,
         cls: "cvs-card-sub cvs-center-empty"
       });
       return;
@@ -4232,12 +4980,12 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       const row = listEl.createDiv({ cls: "cvs-log-item cvs-clickable-row" });
       const left = row.createDiv();
       left.createSpan({
-        text: item.kind === "deleted" ? "\u{1F5D1}\uFE0F \u56DE\u6536\u7AD9" : "\u{1F552} \u5386\u53F2\u7248\u672C",
+        text: item.kind === "deleted" ? t.trash : t.history,
         cls: `cvs-badge cvs-mr-6 ${item.kind === "deleted" ? "cvs-badge-warn" : "cvs-badge-info"}`
       });
       left.createSpan({ text: item.originalPath, cls: "cvs-log-path" });
       left.createDiv({
-        text: `\u8BBE\u5907: ${item.device}  |  \u5927\u5C0F: ${formatBytes(item.size)}`,
+        text: t.snapshotInfo(item.device, formatBytes(item.size)),
         cls: "cvs-card-sub cvs-detail-text"
       });
       row.createSpan({
@@ -4258,7 +5006,7 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       cls: "cvs-card-title"
     });
     const status = card.createDiv({
-      text: "\u23F3 \u6B63\u5728\u8BFB\u53D6\u5FEB\u7167\u5185\u5BB9...",
+      text: t.readingSnapshot,
       cls: "cvs-card-sub"
     });
     const provider = this.plugin.getActiveProvider();
@@ -4274,30 +5022,30 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
       if (isMergeableTextPath(item.originalPath)) {
         const text = new TextDecoder().decode(plainBuf);
         card.createDiv({
-          text: text.slice(0, 8e3) + (text.length > 8e3 ? "\n...(\u9884\u89C8\u5DF2\u622A\u65AD)" : ""),
+          text: text.slice(0, 8e3) + (text.length > 8e3 ? t.truncated : ""),
           cls: "cvs-history-preview"
         });
       } else {
         card.createDiv({
-          text: `\u4E8C\u8FDB\u5236\u6587\u4EF6\uFF08\u5927\u5C0F: ${formatBytes(plainBuf.byteLength)}\uFF09\uFF0C\u652F\u6301\u76F4\u63A5\u6062\u590D\u5230\u672C\u5730\u4ED3\u5E93\u3002`,
+          text: t.binaryPreview(formatBytes(plainBuf.byteLength)),
           cls: "cvs-card-sub"
         });
       }
       const actions = card.createDiv({ cls: "cvs-action-row" });
-      new import_obsidian4.ButtonComponent(actions).setButtonText("\u267B\uFE0F \u6062\u590D\u5E76\u8986\u76D6\u539F\u6587\u4EF6").setCta().onClick(async () => {
+      new import_obsidian5.ButtonComponent(actions).setButtonText(t.restoreOriginal).setCta().onClick(async () => {
         await this.plugin.syncEngine.writeLocalBinary(
           item.originalPath,
           plainBuf,
           Date.now()
         );
-        new import_obsidian4.Notice(`\u2705 \u5DF2\u6062\u590D\u6587\u4EF6: ${item.originalPath}`);
+        new import_obsidian5.Notice(t.fileRestored(item.originalPath));
         const f = this.app.vault.getAbstractFileByPath(item.originalPath);
-        if (f instanceof import_obsidian4.TFile) {
+        if (f instanceof import_obsidian5.TFile) {
           await this.app.workspace.getLeaf(false).openFile(f);
         }
         this.close();
       });
-      new import_obsidian4.ButtonComponent(actions).setButtonText("\u{1F4C4} \u6062\u590D\u4E3A\u65B0\u526F\u672C\u6587\u4EF6").onClick(async () => {
+      new import_obsidian5.ButtonComponent(actions).setButtonText(t.restoreCopy).onClick(async () => {
         const dot = item.originalPath.lastIndexOf(".");
         const copyPath = dot > 0 ? `${item.originalPath.slice(0, dot)}.restored-${item.timestamp}${item.originalPath.slice(dot)}` : `${item.originalPath}.restored-${item.timestamp}`;
         await this.plugin.syncEngine.writeLocalBinary(
@@ -4305,12 +5053,12 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
           plainBuf,
           Date.now()
         );
-        new import_obsidian4.Notice(`\u2705 \u5DF2\u53E6\u5B58\u6062\u590D\u526F\u672C: ${copyPath}`);
+        new import_obsidian5.Notice(t.copyRestored(copyPath));
         this.close();
       });
     } catch (err) {
       status.setText(
-        `\u274C \u5FEB\u7167\u8BFB\u53D6\u6216\u89E3\u5BC6\u5931\u8D25: ${err instanceof Error ? err.message : String(err)}`
+        t.snapshotFailed(err instanceof Error ? err.message : String(err))
       );
     }
   }
@@ -4320,8 +5068,8 @@ var VersionHistoryModal = class extends import_obsidian4.Modal {
 };
 
 // src/ui/settingsTab.ts
-var import_obsidian5 = require("obsidian");
-var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
+var import_obsidian6 = require("obsidian");
+var CloudVaultSyncSettingTab = class extends import_obsidian6.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -4511,32 +5259,32 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "\u5FEB\u901F\u64CD\u4F5C\u4E0E\u5F53\u524D\u72B6\u6001",
+        heading: t.quickActions,
         cls: "cvs-setting-group",
         items: [
           {
-            name: activeProv.isAuthenticated() ? `\u5F53\u524D\u5DF2\u8FDE\u63A5\uFF1A${activeProv.displayName}` : `\u5C1A\u672A\u6388\u6743\uFF1A${activeProv.displayName}`,
-            desc: `\u652F\u6301\u684C\u9762\u7AEF\u4E0E\u624B\u673A\u7AEF\u53CC\u5411\u589E\u91CF\u540C\u6B65\u3001\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u3001\u7AEF\u5230\u7AEF AES-256-GCM \u52A0\u5BC6\u3001${configDirLabel} \u914D\u7F6E\u540C\u6B65\u4E0E\u5386\u53F2\u7248\u672C\u6062\u590D\u3002`,
+            name: activeProv.isAuthenticated() ? t.connected(activeProv.displayName) : t.notConnected(activeProv.displayName),
+            desc: t.overview(configDirLabel),
             aliases: ["sync now", "dashboard", "pairing", "history", "\u540C\u6B65"],
             render: (setting) => {
               setting.settingEl.addClass("cvs-setting-item-multi");
               setting.addButton(
-                (btn) => btn.setButtonText("\u7ACB\u5373\u540C\u6B65").setCta().onClick(async () => {
+                (btn) => btn.setButtonText(t.syncNow).setCta().onClick(async () => {
                   await this.plugin.triggerSync("manual");
                   this.update();
                 })
               ).addButton(
-                (btn) => btn.setButtonText("\u63A7\u5236\u4E2D\u5FC3").onClick(() => {
+                (btn) => btn.setButtonText(t.dashboard).onClick(() => {
                   new SyncDashboardModal(this.app, this.plugin).open();
                 })
               ).addButton(
-                (btn) => btn.setButtonText("\u8BBE\u5907\u914D\u5BF9\u7801").onClick(() => {
+                (btn) => btn.setButtonText(t.devicePairing).onClick(() => {
                   new PairingModal(this.app, this.plugin, "export", () => {
                     this.update();
                   }).open();
                 })
               ).addButton(
-                (btn) => btn.setButtonText("\u5386\u53F2\u6062\u590D").onClick(() => {
+                (btn) => btn.setButtonText(t.historyAndRestore).onClick(() => {
                   new VersionHistoryModal(this.app, this.plugin).open();
                 })
               );
@@ -4549,19 +5297,19 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "1. \u4E91\u5B58\u50A8\u670D\u52A1\u5546",
+        heading: t.providerSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "\u6FC0\u6D3B\u7684\u4E91\u5B58\u50A8\u670D\u52A1\u5546",
-            desc: "\u9009\u62E9\u4F7F\u7528 Google Drive \u5B98\u65B9 API \u6216\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API \u8FDB\u884C\u53CC\u5411\u540C\u6B65\u3002",
+            name: t.activeProvider,
+            desc: t.providerHelp,
             aliases: ["provider", "google drive", "baidu netdisk", "\u767E\u5EA6\u7F51\u76D8"],
             control: {
               type: "dropdown",
               key: "activeProvider",
               options: {
                 googledrive: "Google Drive API",
-                baidunetdisk: "\u767E\u5EA6\u7F51\u76D8 API"
+                baidunetdisk: t.baiduApi
               }
             }
           }
@@ -4572,7 +5320,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "Google Drive API \u914D\u7F6E\u4E0E\u6388\u6743",
+        heading: t.googleSetup,
         cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "googledrive",
         items: this.buildGoogleDriveItems()
@@ -4582,7 +5330,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0 API \u914D\u7F6E\u4E0E\u6388\u6743",
+        heading: t.baiduSetup,
         cls: "cvs-setting-group",
         visible: () => this.plugin.settings.activeProvider === "baidunetdisk",
         items: this.buildBaiduNetdiskItems()
@@ -4592,52 +5340,52 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "2. \u540C\u6B65\u6A21\u5F0F\u3001\u81EA\u52A8\u540C\u6B65\u4E0E\u51B2\u7A81\u5904\u7406",
+        heading: t.syncSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "\u672C\u8BBE\u5907\u663E\u793A\u540D\u79F0",
-            desc: `\u7559\u7A7A\u5219\u81EA\u52A8\u8BC6\u522B\u4E3A "${this.plugin.syncEngine.getEffectiveDeviceName()}"\uFF0C\u7528\u4E8E\u6807\u8BB0\u5386\u53F2\u7248\u672C\u548C\u51B2\u7A81\u526F\u672C\u6765\u6E90\u3002`,
+            name: t.deviceName,
+            desc: t.deviceNameHelp(this.plugin.syncEngine.getEffectiveDeviceName()),
             aliases: ["device name", "\u8BBE\u5907\u540D"],
             control: {
               type: "text",
               key: "deviceName",
-              placeholder: "\u4F8B\u5982\uFF1A\u6211\u7684\u53F0\u5F0F\u673A / iPhone 16"
+              placeholder: t.deviceNamePlaceholder
             }
           },
           {
-            name: "\u540C\u6B65\u65B9\u5411",
-            desc: "\u6807\u51C6\u591A\u7AEF\u534F\u4F5C\u8BF7\u4FDD\u6301\u300C\u53CC\u5411\u589E\u91CF\u540C\u6B65\u300D\u3002",
+            name: t.direction,
+            desc: t.directionHelp,
             aliases: ["sync direction", "bidirectional"],
             control: {
               type: "dropdown",
               key: "syncDirection",
               options: {
-                bidirectional: "\u53CC\u5411\u540C\u6B65\uFF08\u63A8\u8350\uFF09",
-                "push-only": "\u4EC5\u4E0A\u4F20\uFF08\u672C\u5730\u2192\u4E91\u7AEF\uFF09",
-                "pull-only": "\u4EC5\u62C9\u53D6\uFF08\u4E91\u7AEF\u2192\u672C\u5730\uFF09"
+                bidirectional: t.twoWay,
+                "push-only": t.pushOnly,
+                "pull-only": t.pullOnly
               }
             }
           },
           {
-            name: "\u591A\u7AEF\u540C\u65F6\u4FEE\u6539\u51B2\u7A81\u89E3\u51B3\u7B56\u7565",
-            desc: "\u300C\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\u300D\u4F1A\u81EA\u52A8\u878D\u5408\u540C\u4E00\u7BC7\u7B14\u8BB0\u4E0D\u540C\u6BB5\u843D\u7684\u4FEE\u6539\uFF1B\u82E5\u540C\u4E00\u884C\u53D1\u751F\u91CD\u53E0\u51B2\u7A81\u5219\u81EA\u52A8\u4FDD\u7559 .conflict \u51B2\u7A81\u526F\u672C\uFF0C\u7EDD\u4E0D\u4E22\u5931\u4EFB\u4F55\u4E00\u7AEF\u6587\u5B57\u3002",
+            name: t.conflictStrategy,
+            desc: t.conflictHelp,
             aliases: ["conflict", "merge", "\u4E09\u8DEF\u5408\u5E76"],
             control: {
               type: "dropdown",
               key: "conflictStrategy",
               options: {
-                "smart-merge": "\u4E09\u8DEF\u667A\u80FD\u5408\u5E76\uFF08\u63A8\u8350\uFF09",
-                "keep-both": "\u4FDD\u7559\u53CC\u65B9\u51B2\u7A81\u526F\u672C",
-                "newer-wins": "\u8F83\u65B0\u4FEE\u6539\u4F18\u5148",
-                "local-wins": "\u672C\u673A\u4F18\u5148",
-                "remote-wins": "\u4E91\u7AEF\u4F18\u5148"
+                "smart-merge": t.smartMerge,
+                "keep-both": t.keepBoth,
+                "newer-wins": t.preferNewer,
+                "local-wins": t.preferLocal,
+                "remote-wins": t.preferRemote
               }
             }
           },
           {
-            name: "\u542F\u52A8\u65F6\u81EA\u52A8\u540C\u6B65",
-            desc: "\u6253\u5F00\u8F6F\u4EF6\u6216\u624B\u673A App \u5C31\u7EEA\u540E\u81EA\u52A8\u62C9\u53D6\u6700\u65B0\u4E91\u7AEF\u53D8\u66F4\u3002",
+            name: t.syncOnStartup,
+            desc: t.startupHelp,
             aliases: ["startup sync", "auto sync"],
             control: {
               type: "toggle",
@@ -4645,27 +5393,27 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540E\u53F0\u5B9A\u65F6\u81EA\u52A8\u540C\u6B65\u95F4\u9694",
-            desc: "\u5B9A\u671F\u68C0\u67E5\u4E91\u7AEF\u65B0\u5185\u5BB9\u5E76\u540C\u6B65\u3002",
+            name: t.interval,
+            desc: t.intervalHelp,
             aliases: ["interval", "schedule", "\u5B9A\u65F6\u540C\u6B65"],
             control: {
               type: "dropdown",
               key: "autoSync.intervalMinutes",
               options: {
-                "0": "\u5173\u95ED\u5B9A\u65F6\u540C\u6B65",
-                "1": "\u6BCF 1 \u5206\u949F",
-                "3": "\u6BCF 3 \u5206\u949F",
-                "5": "\u6BCF 5 \u5206\u949F\uFF08\u63A8\u8350\uFF09",
-                "10": "\u6BCF 10 \u5206\u949F",
-                "15": "\u6BCF 15 \u5206\u949F",
-                "30": "\u6BCF 30 \u5206\u949F",
-                "60": "\u6BCF 60 \u5206\u949F"
+                "0": t.off,
+                "1": t.oneMinute,
+                "3": t.threeMinutes,
+                "5": t.fiveMinutes,
+                "10": t.tenMinutes,
+                "15": t.fifteenMinutes,
+                "30": t.thirtyMinutes,
+                "60": t.sixtyMinutes
               }
             }
           },
           {
-            name: "\u7F16\u8F91\u7B14\u8BB0\u540E\u5B9E\u65F6\u81EA\u52A8\u540C\u6B65\uFF08\u9632\u6296\uFF09",
-            desc: "\u505C\u6B62\u8F93\u5165\u82E5\u5E72\u79D2\u540E\u81EA\u52A8\u5728\u540E\u53F0\u589E\u91CF\u4E0A\u4F20\u4FEE\u6539\u3002",
+            name: t.syncOnChange,
+            desc: t.changeHelp,
             aliases: ["live sync", "debounce", "\u5B9E\u65F6\u540C\u6B65"],
             control: {
               type: "toggle",
@@ -4673,8 +5421,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u7F16\u8F91\u9632\u6296\u7B49\u5F85\u65F6\u95F4\uFF08\u79D2\uFF09",
-            desc: "\u4FEE\u6539\u6587\u4EF6\u540E\u9759\u7F6E\u591A\u5C11\u79D2\u89E6\u53D1\u540C\u6B65\uFF08\u5EFA\u8BAE 8 ~ 30 \u79D2\uFF09\u3002",
+            name: t.debounce,
+            desc: t.debounceHelp,
             aliases: ["debounce seconds"],
             control: {
               type: "slider",
@@ -4691,12 +5439,12 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "3. \u7AEF\u5230\u7AEF\u52A0\u5BC6 (E2EE - AES-256-GCM)",
+        heading: t.encryptionSection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "\u5F00\u542F\u7AEF\u5230\u7AEF\u52A0\u5BC6\u540C\u6B65",
-            desc: "\u5F00\u542F\u540E\u6240\u6709\u7B14\u8BB0\u4E0E\u9644\u4EF6\u5728\u672C\u673A\u4F7F\u7528 PBKDF2 + AES-256-GCM \u52A0\u5BC6\u540E\u518D\u4E0A\u4F20\u4E91\u7AEF\u3002\u4F7F\u7528\u767E\u5EA6\u7F51\u76D8\u65F6\u5F3A\u70C8\u5EFA\u8BAE\u5F00\u542F\uFF0C\u65E2\u4FDD\u62A4\u9690\u79C1\u53C8\u53EF\u907F\u514D\u7F51\u76D8\u5185\u5BB9\u5BA1\u67E5\u8BEF\u62E6\u3002",
+            name: t.enableEncryption,
+            desc: t.encryptionHelp,
             aliases: ["e2ee", "encryption", "aes", "\u52A0\u5BC6"],
             control: {
               type: "toggle",
@@ -4704,13 +5452,13 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u7AEF\u5230\u7AEF\u52A0\u5BC6\u5BC6\u7801",
-            desc: "\u8BF7\u7262\u8BB0\u6B64\u5BC6\u7801\uFF01\u7535\u8111\u7AEF\u548C\u624B\u673A\u7AEF\u5FC5\u987B\u586B\u5199\u5B8C\u5168\u76F8\u540C\u7684\u52A0\u5BC6\u5BC6\u7801\uFF1B\u63D2\u4EF6\u4F1A\u81EA\u52A8\u6821\u9A8C\u4E91\u7AEF\u5BC6\u94A5\u6307\u7EB9\u9632\u6B62\u5BC6\u7801\u8F93\u9519\u635F\u574F\u6570\u636E\u3002",
+            name: t.password,
+            desc: t.passwordHelp,
             aliases: ["encryption password", "e2ee password", "\u52A0\u5BC6\u5BC6\u7801"],
             render: (setting) => {
-              setting.addText((t) => {
-                t.inputEl.type = "password";
-                t.setPlaceholder("\u8F93\u5165\u7AEF\u5230\u7AEF\u52A0\u5BC6\u4E3B\u5BC6\u7801").setValue(this.plugin.settings.encryption.password).onChange(async (v) => {
+              setting.addText((field) => {
+                field.inputEl.type = "password";
+                field.setPlaceholder(t.passwordPlaceholder).setValue(this.plugin.settings.encryption.password).onChange(async (v) => {
                   this.plugin.settings.encryption.password = v;
                   await this.plugin.saveSettings();
                 });
@@ -4724,12 +5472,12 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: `4. \u9009\u62E9\u6027\u540C\u6B65\u4E0E\u4ED3\u5E93\u914D\u7F6E (${configDirLabel}) \u540C\u6B65`,
+        heading: t.selectiveSection(configDirLabel),
         cls: "cvs-setting-group",
         items: [
           {
-            name: "\u6392\u9664\u6587\u4EF6\u5939",
-            desc: "\u6BCF\u884C\u6216\u7528\u9017\u53F7\u5206\u9694\u4E00\u4E2A\u76F8\u5BF9\u8DEF\u5F84\uFF08\u4F8B\u5982\uFF1AArchive, Private/Drafts\uFF09\u3002",
+            name: t.excludedFolders,
+            desc: t.excludedFoldersHelp,
             aliases: ["exclude folders", "ignore", "\u6392\u9664\u76EE\u5F55"],
             control: {
               type: "textarea",
@@ -4739,8 +5487,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u5355\u6587\u4EF6\u5927\u5C0F\u4E0A\u9650 (MB)",
-            desc: "\u8D85\u8FC7\u6B64\u4F53\u79EF\u7684\u5927\u6587\u4EF6\u5C06\u81EA\u52A8\u8DF3\u8FC7\u540C\u6B65\uFF08\u586B 0 \u8868\u793A\u4E0D\u9650\u5236\uFF09\u3002",
+            name: t.maxSize,
+            desc: t.maxSizeHelp,
             aliases: ["max file size", "\u6587\u4EF6\u5927\u5C0F"],
             control: {
               type: "number",
@@ -4750,7 +5498,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540C\u6B65\u56FE\u7247\u6587\u4EF6 (png, jpg, svg, webp \u7B49)",
+            name: t.syncImages,
             aliases: ["sync images", "\u56FE\u7247"],
             control: {
               type: "toggle",
@@ -4758,7 +5506,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540C\u6B65\u97F3\u9891\u6587\u4EF6 (mp3, m4a, wav \u7B49)",
+            name: t.syncAudio,
             aliases: ["sync audio", "\u97F3\u9891"],
             control: {
               type: "toggle",
@@ -4766,7 +5514,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540C\u6B65\u89C6\u9891\u6587\u4EF6 (mp4, mov, webm \u7B49)",
+            name: t.syncVideo,
             aliases: ["sync video", "\u89C6\u9891"],
             control: {
               type: "toggle",
@@ -4774,7 +5522,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540C\u6B65 PDF \u6587\u6863",
+            name: t.syncPdf,
             aliases: ["sync pdf"],
             control: {
               type: "toggle",
@@ -4782,7 +5530,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u540C\u6B65\u5176\u4ED6\u6240\u6709\u7C7B\u578B\u9644\u4EF6",
+            name: t.syncOthers,
             aliases: ["sync other files", "\u9644\u4EF6"],
             control: {
               type: "toggle",
@@ -4790,8 +5538,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: `\u540C\u6B65 ${configDirLabel} \u4ED3\u5E93\u914D\u7F6E\uFF08\u4E3B\u9898\u3001\u5FEB\u6377\u952E\u3001\u63D2\u4EF6\uFF09`,
-            desc: "\u5DF2\u81EA\u52A8\u6392\u9664\u672C\u63D2\u4EF6\u672C\u5730\u6388\u6743\u51ED\u8BC1\u4E0E\u5404\u8BBE\u5907\u72EC\u7ACB\u7684\u7A97\u53E3\u5E03\u5C40 (workspace.json / workspace-mobile.json)\uFF0C\u786E\u4FDD\u7535\u8111\u7AEF\u548C\u624B\u673A\u7AEF\u4E92\u4E0D\u5E72\u6270\u3002",
+            name: t.syncConfig(configDirLabel),
+            desc: t.syncConfigHelp,
             aliases: ["sync config", "themes", "plugins", "\u914D\u7F6E\u540C\u6B65"],
             control: {
               type: "toggle",
@@ -4799,7 +5547,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u21B3 \u540C\u6B65\u7F16\u8F91\u5668\u3001\u5916\u89C2\u4E0E\u5FEB\u6377\u952E\u8BBE\u7F6E",
+            name: t.syncMainSettings,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -4807,7 +5555,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u21B3 \u540C\u6B65\u6838\u5FC3\u63D2\u4EF6\u914D\u7F6E\uFF08\u65E5\u8BB0\u3001\u6A21\u677F\u7B49\uFF09",
+            name: t.syncCore,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -4815,7 +5563,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u21B3 \u540C\u6B65\u4E3B\u9898\u4E0E CSS \u4EE3\u7801\u7247\u6BB5 (themes / snippets)",
+            name: t.syncThemes,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -4823,7 +5571,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u21B3 \u540C\u6B65\u5DF2\u5B89\u88C5\u7684\u7B2C\u4E09\u65B9\u793E\u533A\u63D2\u4EF6\u4E0E\u914D\u7F6E",
+            name: t.syncPlugins,
             visible: () => this.plugin.settings.selective.syncObsidianConfig,
             control: {
               type: "toggle",
@@ -4837,12 +5585,12 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       // =======================================================================
       {
         type: "group",
-        heading: "5. \u4E91\u7AEF\u7248\u672C\u5386\u53F2\u4E0E\u8BEF\u5220\u6062\u590D",
+        heading: t.historySection,
         cls: "cvs-setting-group",
         items: [
           {
-            name: "\u4FDD\u7559\u6587\u4EF6\u4FEE\u6539\u5386\u53F2\u5FEB\u7167",
-            desc: "\u8986\u76D6\u66F4\u65B0\u6587\u4EF6\u524D\u81EA\u52A8\u5728\u4E91\u7AEF .cloud-sync/history \u4E2D\u5F52\u6863\u65E7\u7248\u672C\uFF0C\u652F\u6301\u968F\u65F6\u9884\u89C8\u4E0E\u4E00\u952E\u56DE\u6EDA\u3002",
+            name: t.keepVersions,
+            desc: t.keepVersionsHelp,
             aliases: ["version history", "snapshots", "\u7248\u672C\u5386\u53F2"],
             control: {
               type: "toggle",
@@ -4850,7 +5598,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u5355\u6587\u4EF6\u6700\u591A\u4FDD\u7559\u5386\u53F2\u7248\u672C\u6570",
+            name: t.maxVersions,
             aliases: ["max versions"],
             control: {
               type: "slider",
@@ -4861,8 +5609,8 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             }
           },
           {
-            name: "\u5220\u9664\u6587\u4EF6\u65F6\u5907\u4EFD\u81F3\u4E91\u7AEF\u56DE\u6536\u7AD9 (.cloud-sync/trash)",
-            desc: "\u9632\u6B62\u591A\u7AEF\u8BEF\u5220\u91CD\u8981\u7B14\u8BB0\uFF0C\u53EF\u5728\u300C\u5386\u53F2\u6062\u590D\u300D\u9762\u677F\u4E2D\u4E00\u952E\u627E\u56DE\u3002",
+            name: t.keepDeleted,
+            desc: t.keepDeletedHelp,
             aliases: ["trash", "deleted files", "\u56DE\u6536\u7AD9"],
             control: {
               type: "toggle",
@@ -4878,13 +5626,13 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     const gdProvider = this.plugin.googleDriveProvider;
     return [
       {
-        name: "Google Drive API \u914D\u7F6E\u6307\u5357",
-        desc: "Google Cloud Console \u65B0\u5EFA\u9879\u76EE \u2192 \u542F\u7528 Google Drive API \u2192 OAuth \u540C\u610F\u5C4F\u5E55\u6DFB\u52A0\u81EA\u5DF1\u4E3A\u6D4B\u8BD5\u7528\u6237 \u2192 \u521B\u5EFA\u300C\u684C\u9762\u5E94\u7528\u300D\u6216\u300C\u7535\u89C6\u548C\u8F93\u5165\u53D7\u9650\u8BBE\u5907\u300D\u5BA2\u6237\u7AEF ID\uFF1B\u624B\u673A\u7AEF\u63A8\u8350\u4F7F\u7528\u9876\u90E8\u300C\u8BBE\u5907\u914D\u5BF9\u7801\u300D\u4E00\u952E\u5BFC\u5165\u3002",
+        name: t.googleGuide,
+        desc: t.googleGuideHelp,
         searchable: false,
         render: (setting) => {
           if (gd.userEmail) {
             setting.descEl.createDiv({
-              text: `\u5F53\u524D\u5DF2\u7ED1\u5B9A\u8D26\u53F7\uFF1A${gd.userEmail}`,
+              text: t.connectedAccount(gd.userEmail),
               cls: "cvs-badge cvs-badge-ok cvs-mt-12"
             });
           }
@@ -4901,12 +5649,12 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
       },
       {
         name: "Google OAuth Client Secret",
-        desc: "\u684C\u9762\u5E94\u7528\u6216\u7535\u89C6\u8BBE\u5907\u5BA2\u6237\u7AEF\u751F\u6210\u7684\u5BC6\u94A5\uFF08\u7EAF PKCE \u516C\u5171\u5BA2\u6237\u7AEF\u53EF\u7559\u7A7A\uFF09\u3002",
+        desc: t.googleSecret,
         aliases: ["google client secret"],
         render: (setting) => {
-          setting.addText((t) => {
-            t.inputEl.type = "password";
-            t.setPlaceholder("GOCSPX-...").setValue(gd.clientSecret).onChange(async (v) => {
+          setting.addText((field) => {
+            field.inputEl.type = "password";
+            field.setPlaceholder("GOCSPX-...").setValue(gd.clientSecret).onChange(async (v) => {
               gd.clientSecret = v.trim();
               await this.plugin.saveSettings();
             });
@@ -4914,21 +5662,21 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "API \u6743\u9650\u8303\u56F4 (Scope)",
-        desc: "\u63A8\u8350\u4F7F\u7528 drive.file\uFF08\u4EC5\u8BBF\u95EE\u672C\u63D2\u4EF6\u521B\u5EFA\u7684\u540C\u6B65\u76EE\u5F55\uFF0C\u5B89\u5168\u6027\u66F4\u9AD8\u4E14\u652F\u6301\u8BBE\u5907\u9A8C\u8BC1\u7801\u6A21\u5F0F\uFF09\uFF1B\u82E5\u9700\u8BFB\u53D6\u60A8\u624B\u52A8\u4E0A\u4F20\u5230\u4E91\u76D8\u7684\u5916\u90E8\u6587\u4EF6\u53EF\u9009 drive \u5168\u76D8\u6743\u9650\u3002",
+        name: t.driveScope,
+        desc: t.scopeHelp,
         aliases: ["drive scope", "drive.file"],
         control: {
           type: "dropdown",
           key: "googleDrive.scopeMode",
           options: {
-            "drive.file": "drive.file\uFF08\u63A8\u8350\uFF09",
-            drive: "drive\uFF08\u5168\u76D8\u6743\u9650\uFF09"
+            "drive.file": t.fileScope,
+            drive: t.fullScope
           }
         }
       },
       {
-        name: "Google Drive \u4E91\u7AEF\u540C\u6B65\u6587\u4EF6\u5939\u540D\u79F0",
-        desc: "\u4F4D\u4E8E Google Drive \u6839\u76EE\u5F55\u4E0B\u7684\u4ED3\u5E93\u4E13\u5C5E\u6587\u4EF6\u5939\u540D\u79F0\uFF08\u591A\u53F0\u8BBE\u5907\u8BF7\u4FDD\u6301\u540C\u540D\uFF09\u3002",
+        name: t.driveFolder,
+        desc: t.driveFolderHelp,
         aliases: ["root folder", "\u4E91\u7AEF\u76EE\u5F55"],
         control: {
           type: "text",
@@ -4937,21 +5685,21 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "Google \u8D26\u53F7\u6388\u6743\u4E0E\u8FDE\u63A5\u6D4B\u8BD5",
-        desc: "\u7535\u8111\u7AEF\u53EF\u4E00\u952E\u6D4F\u89C8\u5668\u56DE\u73AF\u767B\u5F55\uFF1B\u624B\u673A\u7AEF\u652F\u6301\u8BBE\u5907\u9A8C\u8BC1\u7801\u767B\u5F55\u6216\u914D\u5BF9\u7801\u5BFC\u5165\u3002",
+        name: t.googleAuthorization,
+        desc: t.googleAuthHelp,
         aliases: ["google login", "oauth", "authorize"],
         render: (setting) => {
           setting.settingEl.addClass("cvs-setting-item-multi");
-          if (import_obsidian5.Platform.isDesktopApp) {
+          if (import_obsidian6.Platform.isDesktopApp) {
             setting.addButton(
-              (btn) => btn.setButtonText("\u7535\u8111\u7AEF\u4E00\u952E\u6388\u6743").setCta().onClick(async () => {
+              (btn) => btn.setButtonText(t.browserAuth).setCta().onClick(async () => {
                 try {
-                  new import_obsidian5.Notice("\u6B63\u5728\u6253\u5F00\u7CFB\u7EDF\u6D4F\u89C8\u5668\u8FDB\u884C Google \u6388\u6743...");
+                  new import_obsidian6.Notice(t.openingBrowser);
                   await gdProvider.authorizeDesktopLoopback();
-                  new import_obsidian5.Notice("\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01");
+                  new import_obsidian6.Notice(t.googleAuthorized);
                   this.update();
                 } catch (err) {
-                  new import_obsidian5.Notice(
+                  new import_obsidian6.Notice(
                     `\u274C ${err instanceof Error ? err.message : String(err)}`
                   );
                 }
@@ -4959,7 +5707,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
             );
           }
           setting.addButton(
-            (btn) => btn.setButtonText("\u8BBE\u5907\u9A8C\u8BC1\u7801\u767B\u5F55").onClick(async () => {
+            (btn) => btn.setButtonText(t.deviceSignIn).onClick(async () => {
               try {
                 const session = await gdProvider.startDeviceCodeFlow();
                 new DeviceAuthModal(
@@ -4970,37 +5718,39 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
                   () => this.update()
                 ).open();
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
             })
           );
           setting.addButton(
-            (btn) => btn.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
-              new import_obsidian5.Notice("\u6B63\u5728\u6D4B\u8BD5 Google Drive \u8FDE\u63A5...");
+            (btn) => btn.setButtonText(t.testConnection).onClick(async () => {
+              new import_obsidian6.Notice(t.testingDrive);
               const res = await gdProvider.testConnection();
               if (res.ok) {
-                new import_obsidian5.Notice(
-                  `\u2705 ${res.userDisplay} | \u5DF2\u7528 ${formatBytes(
-                    res.quotaUsedBytes
-                  )} / ${formatBytes(res.quotaTotalBytes)}`
+                new import_obsidian6.Notice(
+                  t.quota(
+                    res.userDisplay,
+                    formatBytes(res.quotaUsedBytes),
+                    formatBytes(res.quotaTotalBytes)
+                  )
                 );
                 this.update();
               } else {
-                new import_obsidian5.Notice(`\u274C \u8FDE\u63A5\u5931\u8D25: ${res.message}`);
+                new import_obsidian6.Notice(t.connectionFailed(res.message));
               }
             })
           );
           if (gdProvider.isAuthenticated()) {
             setting.addButton(
-              (btn) => btn.setButtonText("\u9000\u51FA\u6388\u6743").onClick(async () => {
+              (btn) => btn.setButtonText(t.disconnect).onClick(async () => {
                 gd.accessToken = "";
                 gd.refreshToken = "";
                 gd.expiresAt = 0;
                 gd.userEmail = "";
                 await this.plugin.saveSettings();
-                new import_obsidian5.Notice("\u5DF2\u6E05\u9664\u672C\u673A Google Drive \u6388\u6743\u51ED\u8BC1\u3002");
+                new import_obsidian6.Notice(t.googleDisconnected);
                 this.update();
               })
             );
@@ -5008,35 +5758,35 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "\u5907\u7528\u65B9\u5F0F\uFF1APKCE \u56DE\u8C03\u5730\u5740 / Code \u624B\u52A8\u7C98\u8D34",
-        desc: "\u624B\u673A\u6D4F\u89C8\u5668\u4F7F\u7528\u684C\u9762\u5BA2\u6237\u7AEF\u767B\u5F55\u5E76\u8DF3\u8F6C\u5230 127.0.0.1 \u65F6\uFF0C\u76F4\u63A5\u590D\u5236\u5730\u5740\u680F\u5B8C\u6574\u94FE\u63A5\u7C98\u8D34\u5230\u8F93\u5165\u6846\u63D0\u4EA4\u5373\u53EF\u3002",
+        name: t.googleAlternative,
+        desc: t.googleAlternativeHelp,
         searchable: false,
         render: (setting) => {
           setting.settingEl.addClass("cvs-setting-item-inline-form");
           let pastedValue = "";
           setting.addText(
-            (t) => t.setPlaceholder("\u7C98\u8D34 http://127.0.0.1/?code=... \u6216 code").onChange((v) => {
+            (field) => field.setPlaceholder(t.redirectPlaceholder).onChange((v) => {
               pastedValue = v;
             })
           ).addButton(
-            (btn) => btn.setButtonText("\u6253\u5F00\u6388\u6743\u9875").onClick(async () => {
+            (btn) => btn.setButtonText(t.openAuth).onClick(async () => {
               try {
                 const url = await gdProvider.startManualPkceAuth();
                 window.open(url, "_blank");
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
             })
           ).addButton(
-            (btn) => btn.setButtonText("\u63D0\u4EA4").setCta().onClick(async () => {
+            (btn) => btn.setButtonText(t.submit).setCta().onClick(async () => {
               try {
                 await gdProvider.finishManualPkceAuth(pastedValue);
-                new import_obsidian5.Notice("\u2705 Google Drive \u6388\u6743\u6210\u529F\uFF01");
+                new import_obsidian6.Notice(t.googleAuthorized);
                 this.update();
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
@@ -5051,34 +5801,34 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
     const bdProvider = this.plugin.baiduNetdiskProvider;
     return [
       {
-        name: "\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u914D\u7F6E\u6307\u5357",
-        desc: `\u8BBF\u95EE pan.baidu.com/union \u521B\u5EFA\u5E94\u7528\uFF0C\u83B7\u53D6 AppKey\u3001SecretKey \u53CA\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u3002\u5F53\u524D\u5B8C\u6574\u4E91\u7AEF\u540C\u6B65\u8DEF\u5F84\uFF1A${bdProvider.getRemoteBasePath()}`,
+        name: t.baiduGuide,
+        desc: t.baiduGuideHelp(bdProvider.getRemoteBasePath()),
         searchable: false,
         render: (setting) => {
           if (bd.userName) {
             setting.descEl.createDiv({
-              text: `\u5F53\u524D\u5DF2\u7ED1\u5B9A\u767E\u5EA6\u8D26\u53F7\uFF1A${bd.userName}`,
+              text: t.baiduAccount(bd.userName),
               cls: "cvs-badge cvs-badge-ok cvs-mt-12"
             });
           }
         }
       },
       {
-        name: "\u767E\u5EA6\u7F51\u76D8 AppKey (Client ID)",
+        name: t.baiduAppKey,
         aliases: ["baidu appkey"],
         control: {
           type: "text",
           key: "baiduNetdisk.appKey",
-          placeholder: "\u8F93\u5165\u5F00\u653E\u5E73\u53F0 AppKey"
+          placeholder: t.baiduAppKeyHint
         }
       },
       {
-        name: "\u767E\u5EA6\u7F51\u76D8 SecretKey (Client Secret)",
+        name: t.baiduSecret,
         aliases: ["baidu secretkey"],
         render: (setting) => {
-          setting.addText((t) => {
-            t.inputEl.type = "password";
-            t.setPlaceholder("\u8F93\u5165\u5F00\u653E\u5E73\u53F0 SecretKey").setValue(bd.secretKey).onChange(async (v) => {
+          setting.addText((field) => {
+            field.inputEl.type = "password";
+            field.setPlaceholder(t.baiduSecretHint).setValue(bd.secretKey).onChange(async (v) => {
               bd.secretKey = v.trim();
               await this.plugin.saveSettings();
             });
@@ -5086,18 +5836,18 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "\u5E94\u7528\u76EE\u5F55\u540D\u79F0\uFF08\u5BF9\u5E94 /apps/<\u5E94\u7528\u540D\u79F0>\uFF09",
-        desc: "\u5FC5\u987B\u4E0E\u60A8\u5728\u767E\u5EA6\u7F51\u76D8\u5F00\u653E\u5E73\u53F0\u63A7\u5236\u53F0\u6CE8\u518C\u7684\u5E94\u7528\u76EE\u5F55\u540D\u79F0\u5B8C\u5168\u4E00\u81F4\uFF0C\u5426\u5219\u4E0A\u4F20\u4F1A\u62A5\u76EE\u5F55\u6743\u9650\u9519\u8BEF\u3002",
+        name: t.appFolder,
+        desc: t.appFolderHelp,
         aliases: ["baidu app name", "apps"],
         control: {
           type: "text",
           key: "baiduNetdisk.appName",
-          placeholder: "\u4F8B\u5982\uFF1Aobsidian_sync"
+          placeholder: t.appFolderHint
         }
       },
       {
-        name: "\u5F53\u524D\u4ED3\u5E93\u5B50\u6587\u4EF6\u5939\u540D\u79F0",
-        desc: `\u5B9E\u9645\u4E91\u7AEF\u8DEF\u5F84\uFF1A${bdProvider.getRemoteBasePath()}\uFF08\u7535\u8111\u7AEF\u4E0E\u624B\u673A\u7AEF\u540C\u6B65\u540C\u4E00\u4ED3\u5E93\u65F6\u8BF7\u4FDD\u6301\u4E00\u81F4\uFF09\u3002`,
+        name: t.vaultSubfolder,
+        desc: t.subfolderHelp(bdProvider.getRemoteBasePath()),
         aliases: ["vault subfolder"],
         control: {
           type: "text",
@@ -5106,54 +5856,56 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u4E0E\u8FDE\u63A5\u6D4B\u8BD5",
-        desc: "\u63A8\u8350\u4F7F\u7528\u626B\u7801 / \u8BBE\u5907\u9A8C\u8BC1\u7801\u6388\u6743\uFF08\u624B\u673A\u7AEF\u4E0E\u7535\u8111\u7AEF\u5747\u539F\u751F\u652F\u6301\u81EA\u52A8\u8F6E\u8BE2\u767B\u5F55\uFF09\u3002",
+        name: t.baiduAuthorization,
+        desc: t.baiduAuthHelp,
         aliases: ["baidu login", "qrcode", "oauth"],
         render: (setting) => {
           setting.settingEl.addClass("cvs-setting-item-multi");
           setting.addButton(
-            (btn) => btn.setButtonText("\u626B\u7801 / \u9A8C\u8BC1\u7801\u767B\u5F55").setCta().onClick(async () => {
+            (btn) => btn.setButtonText(t.qrAuth).setCta().onClick(async () => {
               try {
                 const session = await bdProvider.startDeviceCodeFlow();
                 new DeviceAuthModal(
                   this.app,
-                  "\u767E\u5EA6\u7F51\u76D8",
+                  t.baiduName,
                   session,
                   (code) => bdProvider.pollDeviceCodeToken(code),
                   () => this.update()
                 ).open();
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
             })
           );
           setting.addButton(
-            (btn) => btn.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5\u4E0E\u5BB9\u91CF").onClick(async () => {
-              new import_obsidian5.Notice("\u6B63\u5728\u6D4B\u8BD5\u767E\u5EA6\u7F51\u76D8\u8FDE\u63A5...");
+            (btn) => btn.setButtonText(t.testQuota).onClick(async () => {
+              new import_obsidian6.Notice(t.testingBaidu);
               const res = await bdProvider.testConnection();
               if (res.ok) {
-                new import_obsidian5.Notice(
-                  `\u2705 ${res.userDisplay} | \u5DF2\u7528 ${formatBytes(
-                    res.quotaUsedBytes
-                  )} / ${formatBytes(res.quotaTotalBytes)}`
+                new import_obsidian6.Notice(
+                  t.quota(
+                    res.userDisplay,
+                    formatBytes(res.quotaUsedBytes),
+                    formatBytes(res.quotaTotalBytes)
+                  )
                 );
                 this.update();
               } else {
-                new import_obsidian5.Notice(`\u274C \u8FDE\u63A5\u5931\u8D25: ${res.message}`);
+                new import_obsidian6.Notice(t.connectionFailed(res.message));
               }
             })
           );
           if (bdProvider.isAuthenticated()) {
             setting.addButton(
-              (btn) => btn.setButtonText("\u9000\u51FA\u6388\u6743").onClick(async () => {
+              (btn) => btn.setButtonText(t.disconnect).onClick(async () => {
                 bd.accessToken = "";
                 bd.refreshToken = "";
                 bd.expiresAt = 0;
                 bd.userName = "";
                 await this.plugin.saveSettings();
-                new import_obsidian5.Notice("\u5DF2\u6E05\u9664\u672C\u673A\u767E\u5EA6\u7F51\u76D8\u6388\u6743\u51ED\u8BC1\u3002");
+                new import_obsidian6.Notice(t.baiduDisconnected);
                 this.update();
               })
             );
@@ -5161,34 +5913,34 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
         }
       },
       {
-        name: "\u5907\u7528\u65B9\u5F0F\uFF1AOOB \u7F51\u9875\u6388\u6743\u7801\u6A21\u5F0F\u767B\u5F55",
-        desc: "\u6253\u5F00\u767E\u5EA6 OOB \u6388\u6743\u7F51\u9875\u540E\u590D\u5236\u9875\u9762\u4E0A\u663E\u793A\u7684\u6388\u6743\u7801\u5E76\u7C98\u8D34\u63D0\u4EA4\u3002",
+        name: t.baiduAlternative,
+        desc: t.baiduAlternativeHelp,
         searchable: false,
         render: (setting) => {
           setting.settingEl.addClass("cvs-setting-item-inline-form");
           let oobCode = "";
           setting.addText(
-            (t) => t.setPlaceholder("\u7C98\u8D34\u767E\u5EA6\u6388\u6743\u7801 Code").onChange((v) => {
+            (field) => field.setPlaceholder(t.baiduCodeHint).onChange((v) => {
               oobCode = v;
             })
           ).addButton(
-            (btn) => btn.setButtonText("\u6253\u5F00 OOB \u6388\u6743\u9875").onClick(() => {
+            (btn) => btn.setButtonText(t.openBaiduAuth).onClick(() => {
               try {
                 window.open(bdProvider.getOobAuthorizeUrl(), "_blank");
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
             })
           ).addButton(
-            (btn) => btn.setButtonText("\u63D0\u4EA4").setCta().onClick(async () => {
+            (btn) => btn.setButtonText(t.submit).setCta().onClick(async () => {
               try {
                 await bdProvider.exchangeOobCode(oobCode);
-                new import_obsidian5.Notice("\u2705 \u767E\u5EA6\u7F51\u76D8\u6388\u6743\u6210\u529F\uFF01");
+                new import_obsidian6.Notice(t.baiduAuthorized);
                 this.update();
               } catch (err) {
-                new import_obsidian5.Notice(
+                new import_obsidian6.Notice(
                   `\u274C ${err instanceof Error ? err.message : String(err)}`
                 );
               }
@@ -5201,7 +5953,7 @@ var CloudVaultSyncSettingTab = class extends import_obsidian5.PluginSettingTab {
 };
 
 // src/main.ts
-var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
+var CloudVaultSyncPlugin = class extends import_obsidian7.Plugin {
   constructor() {
     super(...arguments);
     this.ribbonIconEl = null;
@@ -5245,7 +5997,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     );
     this.ribbonIconEl = this.addRibbonIcon(
       "cloud",
-      "Cloud Vault Sync\uFF1A\u6253\u5F00\u540C\u6B65\u4E2D\u5FC3\uFF08\u6309\u4F4F Shift \u70B9\u51FB\u53EF\u7ACB\u5373\u540C\u6B65\uFF09",
+      t.ribbonHint,
       async (evt) => {
         if (evt.shiftKey) {
           await this.triggerSync("manual");
@@ -5254,18 +6006,18 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
         }
       }
     );
-    if (!import_obsidian6.Platform.isMobile) {
+    if (!import_obsidian7.Platform.isMobile) {
       this.statusBarEl = this.addStatusBarItem();
       this.statusBarEl.addClass("cvs-status-bar");
       this.statusBarEl.onclick = () => {
         new SyncDashboardModal(this.app, this).open();
       };
-      this.updateStatusBarText("\u2601\uFE0F \u4E91\u540C\u6B65\u5C31\u7EEA");
+      this.updateStatusBarText(t.ready);
     }
     this.addSettingTab(new CloudVaultSyncSettingTab(this.app, this));
     this.addCommand({
       id: "sync-now",
-      name: "\u7ACB\u5373\u53CC\u5411\u540C\u6B65\u4ED3\u5E93 (Sync Vault Now)",
+      name: t.syncNowCommand,
       icon: "refresh-cw",
       callback: async () => {
         await this.triggerSync("manual");
@@ -5273,7 +6025,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     });
     this.addCommand({
       id: "open-sync-dashboard",
-      name: "\u6253\u5F00\u4E91\u540C\u6B65\u63A7\u5236\u4E2D\u5FC3\u4E0E\u65E5\u5FD7 (Open Sync Dashboard)",
+      name: t.dashboardCommand,
       icon: "cloud",
       callback: () => {
         new SyncDashboardModal(this.app, this).open();
@@ -5281,7 +6033,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     });
     this.addCommand({
       id: "view-active-file-history",
-      name: "\u67E5\u770B\u5F53\u524D\u7B14\u8BB0\u7684\u4E91\u7AEF\u5386\u53F2\u7248\u672C (View Active File Version History)",
+      name: t.fileHistoryCommand,
       icon: "history",
       checkCallback: (checking) => {
         const active = this.app.workspace.getActiveFile();
@@ -5294,7 +6046,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     });
     this.addCommand({
       id: "browse-all-history-and-trash",
-      name: "\u6D4F\u89C8\u5168\u90E8\u4E91\u7AEF\u5386\u53F2\u7248\u672C\u4E0E\u8BEF\u5220\u56DE\u6536\u7AD9 (Browse Version History & Trash)",
+      name: t.allHistoryCommand,
       icon: "archive-restore",
       callback: () => {
         new VersionHistoryModal(this.app, this).open();
@@ -5302,7 +6054,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     });
     this.addCommand({
       id: "device-pairing-code",
-      name: "\u7535\u8111 \u2194 \u624B\u673A\u4E00\u952E\u52A0\u5BC6\u914D\u5BF9\u7801 (Export / Import Pairing Code)",
+      name: t.pairingCommand,
       icon: "smartphone",
       callback: () => {
         new PairingModal(this.app, this, "export").open();
@@ -5310,13 +6062,13 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
     });
     this.addCommand({
       id: "switch-cloud-provider",
-      name: "\u5207\u6362\u6FC0\u6D3B\u7684\u4E91\u5B58\u50A8\u670D\u52A1\u5546 (Google Drive \u21C4 \u767E\u5EA6\u7F51\u76D8)",
+      name: t.switchProviderCommand,
       icon: "repeat",
       callback: async () => {
         this.settings.activeProvider = this.settings.activeProvider === "googledrive" ? "baidunetdisk" : "googledrive";
         await this.saveSettings();
         const prov = this.getActiveProvider();
-        new import_obsidian6.Notice(`\u2601\uFE0F \u5DF2\u5207\u6362\u540C\u6B65\u670D\u52A1\u5546\u81F3\uFF1A${prov.displayName}`);
+        new import_obsidian7.Notice(t.providerChanged(prov.displayName));
         this.updateStatusBarIdle();
       }
     });
@@ -5368,14 +6120,14 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
   async triggerSync(source, forceMode = "normal") {
     if (this.syncEngine.isSyncing()) {
       if (source === "manual") {
-        new import_obsidian6.Notice("\u23F3 \u540C\u6B65\u6B63\u5728\u8FDB\u884C\u4E2D\uFF0C\u8BF7\u7A0D\u5019...");
+        new import_obsidian7.Notice(t.syncInProgress);
       }
       return;
     }
     const provider = this.getActiveProvider();
     if (!provider.isAuthenticated()) {
       if (source === "manual") {
-        new import_obsidian6.Notice(`\u26A0\uFE0F \u8BF7\u5148\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u5B8C\u6210 ${provider.displayName} \u8D26\u53F7\u6388\u6743\uFF01`);
+        new import_obsidian7.Notice(t.authorizeFirst(provider.displayName));
       }
       return;
     }
@@ -5387,7 +6139,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
           this.emitProgress(prog);
           if (prog.phase === "transferring" && prog.total > 0) {
             this.updateStatusBarText(
-              `\u{1F504} \u540C\u6B65\u4E2D ${prog.completed}/${prog.total}`
+              t.syncing(prog.completed, prog.total)
             );
           } else if (prog.phase !== "done" && prog.phase !== "error") {
             this.updateStatusBarText(`\u{1F504} ${prog.message.slice(0, 22)}`);
@@ -5396,29 +6148,29 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
       });
       const changedTotal = summary.uploaded + summary.downloaded + summary.merged + summary.conflicts + summary.deletedLocal + summary.deletedRemote;
       if (summary.errors.length > 0) {
-        this.updateStatusBarText(`\u26A0\uFE0F \u540C\u6B65\u542B ${summary.errors.length} \u9879\u9519\u8BEF`);
+        this.updateStatusBarText(t.errorsStatus(summary.errors.length));
         if (source === "manual" || changedTotal > 0) {
-          new import_obsidian6.Notice(
-            `\u26A0\uFE0F \u540C\u6B65\u5B8C\u6210\u4F46\u6709 ${summary.errors.length} \u4E2A\u9519\u8BEF\uFF0C\u70B9\u51FB\u4E91\u56FE\u6807\u67E5\u770B\u8BE6\u60C5\u3002`
+          new import_obsidian7.Notice(
+            t.errorsNotice(summary.errors.length)
           );
         }
       } else {
         this.updateStatusBarIdle();
         if (source === "manual") {
-          new import_obsidian6.Notice(
-            changedTotal === 0 ? `\u2705 ${provider.displayName} \u5DF2\u662F\u6700\u65B0\u72B6\u6001\uFF0C\u65E0\u9700\u66F4\u65B0\u3002` : `\u2705 \u540C\u6B65\u5B8C\u6210\uFF1A\u2191${summary.uploaded} \u2193${summary.downloaded} \u21C4${summary.merged}` + (summary.conflicts > 0 ? ` \u26A0\uFE0F\u51B2\u7A81${summary.conflicts}` : "")
+          new import_obsidian7.Notice(
+            changedTotal === 0 ? t.upToDate(provider.displayName) : t.syncComplete(summary.uploaded, summary.downloaded, summary.merged) + (summary.conflicts > 0 ? t.conflictCount(summary.conflicts) : "")
           );
         } else if (changedTotal > 0) {
-          new import_obsidian6.Notice(
-            `\u2601\uFE0F \u81EA\u52A8\u540C\u6B65\u5B8C\u6210\uFF1A\u2191${summary.uploaded} \u2193${summary.downloaded}` + (summary.merged > 0 ? ` \u21C4\u5408\u5E76${summary.merged}` : "")
+          new import_obsidian7.Notice(
+            t.autoSyncComplete(summary.uploaded, summary.downloaded) + (summary.merged > 0 ? t.mergeCount(summary.merged) : "")
           );
         }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.updateStatusBarText("\u26A0\uFE0F \u540C\u6B65\u5931\u8D25");
+      this.updateStatusBarText(t.syncFailed);
       if (source === "manual") {
-        new import_obsidian6.Notice(`\u274C \u540C\u6B65\u5931\u8D25: ${msg}`);
+        new import_obsidian7.Notice(t.syncFailedDetail(msg));
       }
     } finally {
       this.setRibbonSpinning(false);
@@ -5472,18 +6224,18 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
   setRibbonSpinning(spinning) {
     if (!this.ribbonIconEl) return;
     if (spinning) {
-      (0, import_obsidian6.setIcon)(this.ribbonIconEl, "refresh-cw");
+      (0, import_obsidian7.setIcon)(this.ribbonIconEl, "refresh-cw");
       this.ribbonIconEl.addClass("cvs-spinning");
     } else {
       this.ribbonIconEl.removeClass("cvs-spinning");
-      (0, import_obsidian6.setIcon)(this.ribbonIconEl, "cloud");
+      (0, import_obsidian7.setIcon)(this.ribbonIconEl, "cloud");
     }
   }
   updateStatusBarIdle() {
     const prov = this.getActiveProvider();
     const last = this.stateDB.providerStates[prov.id]?.lastSyncAt;
     if (!prov.isAuthenticated()) {
-      this.updateStatusBarText(`\u2601\uFE0F ${prov.displayName}: \u672A\u767B\u5F55`);
+      this.updateStatusBarText(t.signedOutStatus(prov.displayName));
       return;
     }
     if (last) {
@@ -5492,7 +6244,7 @@ var CloudVaultSyncPlugin = class extends import_obsidian6.Plugin {
       const mm = String(d.getMinutes()).padStart(2, "0");
       this.updateStatusBarText(`\u2601\uFE0F ${prov.displayName} ${hh}:${mm}`);
     } else {
-      this.updateStatusBarText(`\u2601\uFE0F ${prov.displayName} \u5C31\u7EEA`);
+      this.updateStatusBarText(t.readyStatus(prov.displayName));
     }
   }
   updateStatusBarText(text) {
